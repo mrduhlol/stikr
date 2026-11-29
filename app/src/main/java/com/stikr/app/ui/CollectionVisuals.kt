@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontFamily
 import com.stikr.app.render.StickerTypography
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +78,7 @@ fun PackCollectionCard(pack: StickerPack, modifier: Modifier = Modifier, onClick
     val bitmap by produceState<android.graphics.Bitmap?>(null, file, pack.contentVersion, coverResource) {
         value = withContext(Dispatchers.IO) { if (coverResource != null) BitmapFactory.decodeResource(context.resources, coverResource) else file?.let { runCatching { BitmapFactory.decodeFile(it.path, BitmapFactory.Options().apply { inSampleSize = 2 }) }.getOrNull() } }
     }
+    val ink = Color(0xFF211B21)
     val tint = remember(bitmap) {
         bitmap?.let { image ->
             var r = 0L; var g = 0L; var b = 0L; var n = 0
@@ -84,10 +86,17 @@ fun PackCollectionCard(pack: StickerPack, modifier: Modifier = Modifier, onClick
                 val pixel = image.getPixel(x,y)
                 if (android.graphics.Color.alpha(pixel) > 128) { r += android.graphics.Color.red(pixel); g += android.graphics.Color.green(pixel); b += android.graphics.Color.blue(pixel); n++ }
             }
-            if (n > 0) lerp(Color(android.graphics.Color.rgb((r/n).toInt(),(g/n).toInt(),(b/n).toInt())), Color(0xFFF4E4D2), .45f) else Color(0xFFE5D6C8)
+            if (n > 0) {
+                val average = Color(android.graphics.Color.rgb((r/n).toInt(),(g/n).toInt(),(b/n).toInt()))
+                val paper = Color(0xFFF4E4D2)
+                var tint = lerp(average, paper, .45f)
+                while ((tint.luminance() + .05f) / (ink.luminance() + .05f) < 4.5f) {
+                    tint = lerp(tint, paper, .10f)
+                }
+                tint
+            } else Color(0xFFE5D6C8)
         } ?: Color(0xFFE5D6C8)
     }
-    val ink = Color(0xFF211B21)
     val date = remember(pack.createdAt) { SimpleDateFormat("MMM yyyy", Locale.ENGLISH).format(Date(pack.createdAt)).uppercase(Locale.ENGLISH) }
     val unique = pack.displayId.ifBlank { pack.id.filter { it.isLetterOrDigit() }.takeLast(5).uppercase(Locale.ENGLISH) }
     BoxWithConstraints(modifier.fillMaxWidth().background(tint).then(if (onClick != null) Modifier.clickable(onClickLabel = "Open ${pack.name}", onClick = onClick) else Modifier)) {
@@ -102,9 +111,9 @@ fun PackCollectionCard(pack: StickerPack, modifier: Modifier = Modifier, onClick
                 Text("${pack.stickerCount}/30", fontSize=10.sp, color=ink, modifier=Modifier.padding(start=3.dp))
             }
             Text(pack.name, fontSize=titleSize, lineHeight=titleSize * 1.06f, letterSpacing=(-.5).sp, fontFamily=FontFamily(StickerTypography.typeface("condensed", true)), color=ink, maxLines=3, overflow=TextOverflow.Ellipsis, modifier=Modifier.padding(top=8.dp))
-            Text("by ${pack.author}", fontSize=11.sp, lineHeight=15.sp, color=ink.copy(alpha=.85f), maxLines=2, overflow=TextOverflow.Ellipsis, modifier=Modifier.padding(top=5.dp))
+            Text("by ${pack.author}", fontSize=11.sp, lineHeight=15.sp, color=ink, maxLines=2, overflow=TextOverflow.Ellipsis, modifier=Modifier.padding(top=5.dp))
             Row(Modifier.fillMaxWidth().padding(top=16.dp,bottom=3.dp), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
-                Text("STIKR / ${pack.serialNumber.coerceAtLeast(1).toString().padStart(3,'0')}", fontSize=8.sp, letterSpacing=1.sp, color=ink)
+                Text("STIKR / ${pack.serialNumber.coerceAtLeast(1).toString().padStart(3,'0')}", fontSize=8.sp, letterSpacing=1.sp, color=ink, modifier=Modifier.weight(1f).padding(end=4.dp))
                 Box(Modifier.size(27.dp).border(1.dp,ink), contentAlignment=Alignment.Center) { WhatsAppMark(Modifier.size(18.dp),ink) }
             }
         }
@@ -156,18 +165,20 @@ fun SlideExport(enabled: Boolean = true, busy: Boolean = false, onConfirm: () ->
     val inset = with(LocalDensity.current) { 5.dp.toPx() }
     val travel = (width-knob-inset*2).coerceAtLeast(0f)
     val active = enabled && !busy
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val latestConfirm by rememberUpdatedState(onConfirm)
     LaunchedEffect(active) { if (!active) { position=0f; dragging=false } }
-    Box(modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp)).background(Color(0xFF232B20)).onSizeChanged { width=it.width.toFloat() }
+    Box(modifier.fillMaxWidth().heightIn(min=64.dp).clip(RoundedCornerShape(32.dp)).background(Color(0xFF232B20)).onSizeChanged { width=it.width.toFloat() }
         .semantics(mergeDescendants=true) {
             contentDescription = if(busy) "Preparing pack for WhatsApp" else "Slide to add to WhatsApp"
             if(!active) disabled()
             customActions = if(active) listOf(CustomAccessibilityAction("Confirm add to WhatsApp") { latestConfirm(); true }) else emptyList()
-        }.pointerInput(active,travel) {
+        }.pointerInput(active,travel,rtl) {
             if(active) detectHorizontalDragGestures(
                 onDragStart={ position=0f; tick=0; dragging=true; com.stikr.app.audio.AppSounds.slide() },
                 onHorizontalDrag={ change, amount ->
-                    change.consume(); position=(position+amount).coerceIn(0f,travel)
+                    change.consume()
+                    position = (position + if (rtl) -amount else amount).coerceIn(0f, travel)
                     val next = if(travel>0) (position/travel*6).toInt() else 0
                     if(next!=tick) { tick=next; view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) }
                 },
@@ -176,7 +187,7 @@ fun SlideExport(enabled: Boolean = true, busy: Boolean = false, onConfirm: () ->
             )
         }, contentAlignment=Alignment.Center) {
         // Pure drawing beneath the content: never adds a second input or semantics layer.
-        Canvas(Modifier.matchParentSize()) {
+        Canvas(Modifier.matchParentSize().graphicsLayer { scaleX = if (rtl) -1f else 1f }) {
             if (active && position > 0f && travel > 0f) {
                 val progress = (position / travel).coerceIn(0f, 1f)
                 val front = (inset + position + knob * .55f).coerceAtMost(size.width)
@@ -213,9 +224,23 @@ fun SlideExport(enabled: Boolean = true, busy: Boolean = false, onConfirm: () ->
         }
         val progress = if (travel>0) (position/travel).coerceIn(0f,1f) else 0f
         val front = if(position>0) (inset+position+knob*.55f).coerceAtMost(width) else 0f
-        Box(Modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
-            Text(if(busy) "Preparing pack…" else "Slide to add to WhatsApp",fontSize=12.sp,color=Color(0xFFE1EBCD).copy(alpha=if(active) 1f else .5f),modifier=Modifier.fillMaxWidth().drawWithContent { clipRect(left=front) { this@drawWithContent.drawContent() } }.padding(start=34.dp,end=28.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
-            Text(if(busy) "Preparing pack…" else "Slide to add to WhatsApp",fontSize=12.sp,color=Color(0xFFE1EBCD).copy(alpha=.4f),modifier=Modifier.fillMaxWidth().drawWithContent { clipRect(right=front) { this@drawWithContent.drawContent() } }.blur(if(reducedMotion) 0.dp else .5.dp).padding(start=34.dp,end=28.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+        Box(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment=Alignment.Center) {
+            val label = if (busy) "Preparing pack…" else "Slide to add to WhatsApp"
+            for (submerged in listOf(false, true)) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFFE1EBCD).copy(alpha = if (submerged) .4f else if (active) 1f else .5f),
+                    modifier = Modifier.fillMaxWidth().drawWithContent {
+                        val edge = if (rtl) size.width - front else front
+                        val left = if (submerged == rtl) edge else 0f
+                        val right = if (submerged == rtl) size.width else edge
+                        clipRect(left = left, right = right) { this@drawWithContent.drawContent() }
+                    }.blur(if (submerged && !reducedMotion) .5.dp else 0.dp)
+                        .padding(horizontal = 60.dp, vertical = 12.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         }
         WhatsAppMark(Modifier.align(Alignment.CenterEnd).padding(end=17.dp).size(24.dp))
         Box(Modifier.align(Alignment.CenterStart).offset { IntOffset((inset+position).roundToInt(),0) }.size(52.dp).graphicsLayer { scaleX=1f+.18f*progress; scaleY=scaleX }.background(if(active) Color(0xFFBCC99B) else Color(0xFF646C5B),RoundedCornerShape(26.dp)),contentAlignment=Alignment.Center) {
