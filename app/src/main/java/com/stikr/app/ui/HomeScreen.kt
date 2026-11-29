@@ -67,8 +67,8 @@ fun HomeScreen(
     val normal=packs.filterNot { it.isSingles }
     val root=File(LocalContext.current.filesDir,"packs")
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris -> if(uris.isNotEmpty()) onStartBatch(pendingTitle,pendingAuthor,uris,pendingRemoveBackground) }
-    val bars=WindowInsets.systemBars.asPaddingValues()
-    Box(Modifier.fillMaxSize().collectionBackground()) {
+    val bars=WindowInsets.safeDrawing.asPaddingValues()
+    Box(Modifier.fillMaxSize().collectionBackground().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
         LazyVerticalGrid(columns=GridCells.Fixed(2),state=state,modifier=Modifier.fillMaxSize().blur(if(exportPack!=null || deleteSingle!=null) 6.dp else 0.dp),contentPadding=PaddingValues(20.dp,bars.calculateTopPadding()+18.dp,20.dp,bars.calculateBottomPadding()+90.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item(span={GridItemSpan(maxLineSpan)},key="brand") { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.stikr_ghost),"stikr",Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
@@ -78,22 +78,22 @@ fun HomeScreen(
                 TextButton(onClick = onImportPack) { Text("Import pack", color = palette.ink) }
             } }
             item(span={GridItemSpan(maxLineSpan)},key="intro") { Column(Modifier.padding(top=14.dp,bottom=10.dp)) { Text("Your little collections.",fontSize=30.sp,lineHeight=34.sp,fontWeight=FontWeight.SemiBold,letterSpacing=(-.8).sp,color=palette.ink); Text("Photos, words, and a little personality.",style=MaterialTheme.typography.bodyMedium,color=palette.muted,modifier=Modifier.padding(top=10.dp)) } }
-            item(span={GridItemSpan(maxLineSpan)},key="create") { Row(Modifier.padding(bottom=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                CreationControl("Create a\nsticker pack","Select photos together",true,Modifier.weight(1f)) { showCreateBatch=true }
-                CreationControl("Create a\nsticker","Edit one photo",false,Modifier.weight(1f),onMakeSticker)
+            item(span={GridItemSpan(maxLineSpan)},key="create") { Row(Modifier.padding(bottom=16.dp).height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                CreationControl("Create a\nsticker pack","Select photos together",true,Modifier.weight(1f).fillMaxHeight()) { showCreateBatch=true }
+                CreationControl("Create a\nsticker","Edit one photo",false,Modifier.weight(1f).fillMaxHeight(),onMakeSticker)
             } }
             item(span={GridItemSpan(maxLineSpan)},key="your-packs") { Row(Modifier.padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically) { Text("Your packs",fontSize=22.sp,fontWeight=FontWeight.SemiBold,color=palette.ink,modifier=Modifier.weight(1f)); Text("${normal.size} packs",style=MaterialTheme.typography.bodySmall,color=palette.muted) } }
             item(span={GridItemSpan(maxLineSpan)},key="singles") { Column {
                 Row { Text("Single stickers",style=MaterialTheme.typography.titleSmall,color=palette.ink,modifier=Modifier.weight(1f)); Text("${singles.size} saved",style=MaterialTheme.typography.bodySmall,color=palette.muted) }
                 LazyRow(Modifier.padding(top=12.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(singles,key={it.first.id+it.second}) { (pack,name) ->
-                    Box { Surface(Modifier.size(83.dp,86.dp).combinedClickable(onClick={},onLongClick={ selected=pack to name },onLongClickLabel="Sticker actions"),shape=RoundedCornerShape(14.dp),color=palette.card,border=BorderStroke(1.dp,Color(0xFF414A3B))) { StickerImage(root.resolve(pack.id).resolve(name),"Single sticker",Modifier.padding(5.dp).fillMaxSize()) }
+                    Box { Surface(Modifier.size(83.dp,86.dp).combinedClickable(onClick={ selected=pack to name },onClickLabel="Sticker actions",onLongClick={ selected=pack to name },onLongClickLabel="Sticker actions"),shape=RoundedCornerShape(14.dp),color=palette.card,border=BorderStroke(1.dp,Color(0xFF414A3B))) { StickerImage(root.resolve(pack.id).resolve(name),"Single sticker",Modifier.padding(5.dp).fillMaxSize()) }
                         DropdownMenu(expanded=selected?.first?.id==pack.id && selected?.second==name,onDismissRequest={selected=null}) {
                             DropdownMenuItem(text={Text("Add to WhatsApp")},onClick={selected=null;exportPack=pack})
                             DropdownMenuItem(text={Text("Delete")},onClick={selected=null;deleteSingle=pack to name})
                         }
                     }
                 } }
-                Text(if(singles.isEmpty()) "Your single stickers will collect here." else "Long-press to add to WhatsApp or delete",fontSize=11.sp,color=palette.muted,modifier=Modifier.padding(top=10.dp))
+                Text(if(singles.isEmpty()) "Your single stickers will collect here." else "Tap a sticker for actions",fontSize=11.sp,color=palette.muted,modifier=Modifier.padding(top=10.dp))
                 HorizontalDivider(Modifier.padding(top=22.dp,bottom=18.dp),color=Color(0xFF303A2C))
                 Text("Sticker packs",style=MaterialTheme.typography.titleSmall,color=palette.ink,modifier=Modifier.padding(bottom=2.dp))
             } }
