@@ -26,6 +26,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -89,6 +94,7 @@ private fun ProcessingScreen(state: BatchState, onCancel: () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .padding(horizontal = NeoDimens.gutter, vertical = 14.dp),
             ) {
                 NeoOutlinedButton(
@@ -208,6 +214,7 @@ private fun DoneScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .padding(horizontal = NeoDimens.gutter, vertical = 14.dp),
             ) {
                 currentPack?.let { pack ->
@@ -291,17 +298,17 @@ private fun BatchPackPage(
             .padding(end = NeoDimens.shadowSmall, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                PackCollectionCard(pack, Modifier.width(220.dp), onClick = { onOpenPack(pack.id) })
-            }
-            NeoIconButton(
-                onClick = { onOpenPack(pack.id) },
-                icon = Icons.Default.Edit,
-                contentDescription = "Edit pack ${pack.name}",
-                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
-            )
-        }
+        PackCollectionCard(
+            pack,
+            Modifier.align(Alignment.CenterHorizontally).width(220.dp),
+            onClick = { onOpenPack(pack.id) },
+        )
+        NeoIconButton(
+            onClick = { onOpenPack(pack.id) },
+            icon = Icons.Default.Edit,
+            contentDescription = "Edit pack ${pack.name}",
+            modifier = Modifier.align(Alignment.End),
+        )
         pack.stickers.chunked(3).forEachIndexed { row, names ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 names.forEachIndexed { column, name ->
