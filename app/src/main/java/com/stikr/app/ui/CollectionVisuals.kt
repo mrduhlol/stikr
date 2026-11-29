@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -33,6 +35,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
@@ -144,7 +151,7 @@ fun WhatsAppMark(modifier: Modifier = Modifier, color: Color = Color(0xFFBCC99B)
 
 internal fun slideConfirmed(position: Float, travel: Float): Boolean = travel > 0f && position / travel >= .95f
 
-/** A drag-only primary action; TalkBack exposes an explicit confirmation action. */
+/** Drag to confirm by touch. Keyboard and TalkBack use explicit confirmation actions. */
 @Composable
 fun SlideExport(enabled: Boolean = true, busy: Boolean = false, onConfirm: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -153,6 +160,7 @@ fun SlideExport(enabled: Boolean = true, busy: Boolean = false, onConfirm: () ->
     }
     val view = LocalView.current
     var dragging by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
     val phase = if (dragging && !reducedMotion) {
         val waves = rememberInfiniteTransition(label="slider water")
@@ -168,7 +176,18 @@ fun SlideExport(enabled: Boolean = true, busy: Boolean = false, onConfirm: () ->
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val latestConfirm by rememberUpdatedState(onConfirm)
     LaunchedEffect(active) { if (!active) { position=0f; dragging=false } }
-    Box(modifier.fillMaxWidth().heightIn(min=64.dp).clip(RoundedCornerShape(32.dp)).background(Color(0xFF232B20)).onSizeChanged { width=it.width.toFloat() }
+    val shape = RoundedCornerShape(32.dp)
+    val labelColor = Color(0xFFE1EBCD)
+    Box(modifier.fillMaxWidth().heightIn(min=64.dp).clip(shape).background(Color(0xFF232B20))
+        .then(if (focused && active) Modifier.border(2.dp, labelColor, shape) else Modifier)
+        .onSizeChanged { width=it.width.toFloat() }
+        .onFocusChanged { focused = it.isFocused }
+        .onKeyEvent { event ->
+            if (active && event.key in listOf(Key.Enter, Key.Spacebar, Key.DirectionCenter)) {
+                if (event.type == KeyEventType.KeyUp) latestConfirm()
+                true
+            } else false
+        }.focusable(enabled = active)
         .semantics(mergeDescendants=true) {
             contentDescription = if(busy) "Preparing pack for WhatsApp" else "Slide to add to WhatsApp"
             if(!active) disabled()
@@ -230,7 +249,7 @@ fun SlideExport(enabled: Boolean = true, busy: Boolean = false, onConfirm: () ->
                 Text(
                     label,
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFFE1EBCD).copy(alpha = if (submerged) .4f else if (active) 1f else .5f),
+                    color = labelColor.copy(alpha = if (submerged) .4f else if (active || busy) 1f else .65f),
                     modifier = Modifier.fillMaxWidth().drawWithContent {
                         val edge = if (rtl) size.width - front else front
                         val left = if (submerged == rtl) edge else 0f
