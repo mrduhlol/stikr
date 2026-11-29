@@ -99,7 +99,7 @@ fun ThumbnailEditor(onSave: (ByteArray) -> Unit, onBack: () -> Unit, initialFile
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("A little cover for your collection.", color = palette.muted, style = MaterialTheme.typography.bodyMedium)
-            NeoSegmented(listOf("Photo", "Text"), mode, { if (!busy) { mode = it; error = null } }, Modifier.fillMaxWidth())
+            NeoSegmented(listOf("Photo", "Text"), mode, { mode = it; error = null }, Modifier.fillMaxWidth(), enabled = !busy)
             if (mode == -1) {
                 Text("Choose a photo to frame, or make a cover with words.", color = palette.ink, modifier = Modifier.padding(vertical = 24.dp))
             } else {
@@ -135,10 +135,10 @@ fun ThumbnailEditor(onSave: (ByteArray) -> Unit, onBack: () -> Unit, initialFile
                 } else {
                     NeoTextField(words, { words = it.take(500) }, label = "Cover text", placeholder = "Name your little world", singleLine = false, enabled = !busy)
                     Text("Long text automatically fits inside the cover. Use fewer words for larger lettering.", color = palette.muted, style = MaterialTheme.typography.bodySmall)
-                    TextStyleControls(font, textSize, bold, background, textColor, { font = it }, { textSize = it }, { bold = it }, { background = it }, { textColor = it }, 32f..400f)
+                    TextStyleControls(font, textSize, bold, background, textColor, { font = it }, { textSize = it }, { bold = it }, { background = it }, { textColor = it }, 32f..400f, enabled = !busy)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Italic", Modifier.weight(1f), color = palette.ink)
-                        NeoSwitch(italic, { italic = it }, contentDescription = "Italic text")
+                        NeoSwitch(italic, { italic = it }, enabled = !busy, contentDescription = "Italic text")
                     }
                 }
             }
