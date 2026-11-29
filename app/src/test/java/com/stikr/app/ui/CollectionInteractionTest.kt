@@ -4,10 +4,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.stikr.app.ui.theme.StikrTheme
 import org.junit.Assert.*
@@ -74,6 +79,37 @@ class CollectionInteractionTest : ScreenRenderHarness() {
         assertEquals(0, confirmed)
         slide.performTouchInput { swipe(Offset(width - 10f, centerY), Offset(10f, centerY)) }
         assertEquals(1, confirmed)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun keyboardFocusCanConfirmExport() {
+        var confirmed = 0
+        val focus = FocusRequester()
+        compose.setContent {
+            StikrTheme { SlideExport(onConfirm = { confirmed++ }, modifier = Modifier.focusRequester(focus)) }
+        }
+        compose.runOnIdle { focus.requestFocus() }
+        compose.onNodeWithContentDescription("Slide to add to WhatsApp").assertIsFocused()
+            .performKeyInput { pressKey(Key.Enter) }
+        assertEquals(1, confirmed)
+    }
+
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    @Test fun homeCreationTilesStayAlignedWithLargeText() {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.65f)) {
+                StikrTheme { HomeScreen(emptyList(), {}, {}, {}, { _, _, _, _ -> }, {}) }
+            }
+        }
+        val pack = compose.onNode(hasText("Create a\nsticker pack") and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot
+        val single = compose.onNode(hasText("Create a\nsticker") and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals(pack.top, single.top, 0.1f)
+        assertEquals(pack.bottom, single.bottom, 0.1f)
+        assertTrue(pack.height > 0f)
+        capture("collection-home-compact-large-text")
     }
 
     @Test fun accessibilityConfirmationAndBusyStateAreExplicit() {
