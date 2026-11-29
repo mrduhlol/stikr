@@ -2,10 +2,13 @@ package com.stikr.app.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.LayoutDirection
 import com.stikr.app.ui.theme.StikrTheme
 import org.junit.Assert.*
 import org.junit.Test
@@ -57,6 +60,22 @@ class CollectionInteractionTest : ScreenRenderHarness() {
         assertEquals(0, confirmed)
     }
 
+    @Test fun sliderConfirmsTowardEndInRtl() {
+        var confirmed = 0
+        compose.setContent {
+            StikrTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    SlideExport(onConfirm = { confirmed++ })
+                }
+            }
+        }
+        val slide = compose.onNodeWithContentDescription("Slide to add to WhatsApp")
+        slide.performTouchInput { swipe(Offset(10f, centerY), Offset(width - 10f, centerY)) }
+        assertEquals(0, confirmed)
+        slide.performTouchInput { swipe(Offset(width - 10f, centerY), Offset(10f, centerY)) }
+        assertEquals(1, confirmed)
+    }
+
     @Test fun accessibilityConfirmationAndBusyStateAreExplicit() {
         var confirmed=0
         val busy=androidx.compose.runtime.mutableStateOf(false)
@@ -90,7 +109,7 @@ class CollectionInteractionTest : ScreenRenderHarness() {
         val pack=packFixture(count=1).copy(isSingles=true)
         compose.setContent { StikrTheme { HomeScreen(listOf(pack),{},{},{},{_,_,_,_->},{},onDeleteSingle={id,file->deleted="$id/$file"}) } }
         settle()
-        compose.onNodeWithContentDescription("Single sticker").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Single sticker").performClick()
         compose.onNodeWithText("Delete").performClick()
         assertEquals("",deleted)
         compose.onNodeWithText("Keep sticker").performClick()
