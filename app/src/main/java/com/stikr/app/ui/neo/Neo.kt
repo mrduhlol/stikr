@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -271,12 +270,13 @@ fun NeoTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = Neo.palette.ink,
+    enabled: Boolean = true,
 ) {
     val haptics = rememberHaptics()
     Box(
         modifier = modifier
             .heightIn(min = NeoDimens.touch)
-            .clickable(role = Role.Button) {
+            .clickable(enabled = enabled, role = Role.Button) {
                 haptics(NeoHaptic.Tap)
                 onClick()
             }
@@ -286,7 +286,7 @@ fun NeoTextButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium.copy(textDecoration = TextDecoration.Underline),
-            color = color,
+            color = if (enabled) color else Neo.palette.muted,
         )
     }
 }
@@ -441,6 +441,7 @@ fun NeoSwatch(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val palette = Neo.palette
     val haptics = rememberHaptics()
@@ -452,7 +453,7 @@ fun NeoSwatch(
     Column(
         modifier = modifier
             .widthIn(min = NeoDimens.touch)
-            .selectable(selected = selected, role = Role.RadioButton) {
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
                 if (!selected) haptics(NeoHaptic.Tap)
                 onClick()
             }
