@@ -323,9 +323,9 @@ class PackRepository(private val root: File) {
             return null
         }
         return try {
-            // Atomic replacement changes fileKey even for same-length writes in one clock tick.
+            // Without a file key, a same-length atomic replacement can share the old timestamp.
             val version = stamp(meta)
-            val cached = metadata[dir.name]?.takeIf { it.stamp == version }
+            val cached = metadata[dir.name]?.takeIf { version.fileKey != null && it.stamp == version }
             val pack = cached?.pack ?: run {
                 val json = JSONObject(meta.readText())
                 val needsDisplayIdMigration = json.optString("displayId", "").isEmpty()
