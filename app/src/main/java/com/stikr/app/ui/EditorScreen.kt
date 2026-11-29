@@ -117,7 +117,7 @@ fun EditorScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (state.source == null && state.editingFileName == null && !pickerOpened) {
+        if (state.source == null && !state.loading && state.editingFileName == null && !pickerOpened) {
             pickerOpened = true
             pickPhoto()
         }
