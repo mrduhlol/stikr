@@ -106,6 +106,7 @@ fun PackScreen(
     var showAuthor by rememberSaveable { mutableStateOf(false) }
     var showRename by rememberSaveable { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
+    var showShare by rememberSaveable { mutableStateOf(false) }
     var openSticker by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmSticker by rememberSaveable { mutableStateOf<String?>(null) }
     val count = pack.stickerCount
@@ -150,7 +151,7 @@ fun PackScreen(
                     onThumbnail = onThumbnail,
                     onAuthor = { showAuthor = true },
                     onEditPack = onEditPack,
-                    onSharePack = onSharePack,
+                    onSharePack = { showShare = true },
                 )
             }
 
@@ -176,6 +177,7 @@ fun PackScreen(
                         body = "Select up to 30 photos at once. Tap a sticker to edit it, add a caption, or remove its background.",
                         action = "Select photos",
                         onAction = pickPhotos,
+                        actionEnabled = !importing,
                         modifier = Modifier.padding(top = 8.dp),
                         art = { EmptyArt() },
                     )
@@ -282,6 +284,24 @@ fun PackScreen(
             onConfirm = {
                 showDelete = false
                 onDelete()
+            },
+        )
+    }
+
+    if (showShare) {
+        NeoDialog(
+            onDismiss = { showShare = false },
+            title = "Share this pack?",
+            body = {
+                Text(
+                    "The shared file includes the stickers, any original photos saved with them, and their edits.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.muted,
+                )
+            },
+            actions = {
+                NeoOutlinedButton("Cancel", { showShare = false }, Modifier.weight(1f))
+                NeoButton("Share", { showShare = false; onSharePack() }, Modifier.weight(1f))
             },
         )
     }
