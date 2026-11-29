@@ -75,14 +75,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val intent = withContext(Dispatchers.IO) {
                     val app = getApplication<Application>()
-                    val archive = File(app.cacheDir, "shared-${packId}.stikrpack")
-                    repo.exportPack(packId, archive)
-                    val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", archive)
-                    Intent(Intent.ACTION_SEND).apply {
-                        type = "application/zip"
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        putExtra(Intent.EXTRA_SUBJECT, "A sticker pack from Stikr")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val shareDir = File(app.cacheDir, "share").apply { mkdirs() }
+                    val archive = File.createTempFile("stikr-pack-", ".stikrpack", shareDir)
+                    try {
+                        repo.exportPack(packId, archive)
+                        val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", archive)
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = "application/zip"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            putExtra(Intent.EXTRA_SUBJECT, "A sticker pack from Stikr")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                    } catch (e: Exception) {
+                        archive.delete()
+                        throw e
                     }
                 }
                 onReady(intent)
