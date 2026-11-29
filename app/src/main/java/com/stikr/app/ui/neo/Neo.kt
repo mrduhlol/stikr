@@ -83,6 +83,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,9 +123,11 @@ fun NeoCard(
     val palette = Neo.palette
     var press: State<Float>? = null
     var click: Modifier = Modifier
+    var focused = false
     if (onClick != null) {
         val interaction = remember { MutableInteractionSource() }
         press = rememberPressProgress(interaction)
+        focused = interaction.collectIsFocusedAsState().value
         click = Modifier.clickable(
             interactionSource = interaction,
             indication = null,
@@ -137,10 +140,10 @@ fun NeoCard(
         modifier = modifier
             .neoFrame(
                 fill = fill,
-                borderColor = palette.edgeFor(fill),
+                borderColor = if (focused) palette.contentFor(fill) else palette.edgeFor(fill),
                 shadowColor = palette.shadow,
                 shape = shape,
-                borderWidth = borderWidth,
+                borderWidth = if (focused) 2.dp else borderWidth,
                 shadowOffset = shadow,
                 press = press,
                 clipContent = clipContent,
@@ -190,19 +193,19 @@ fun NeoButton(
             .neoFrame(
                 fill = face,
                 borderColor = when {
-                    focused -> palette.purple
+                    focused -> label
                     enabled -> palette.edgeFor(fill)
                     else -> palette.ink.copy(alpha = 0.35f)
                 },
                 shadowColor = palette.shadow,
                 shape = shape,
+                borderWidth = if (focused) 2.dp else NeoDimens.border,
                 shadowOffset = if (enabled) shadow else 0.dp,
                 press = press,
             )
             .graphicsLayer { scaleX = 1f - press.value * .02f; scaleY = scaleX }
             .clip(shape)
             .background(Brush.linearGradient(listOf(face, if (fill == palette.cherry) Color(0xFF232B20) else face)))
-            .border(1.dp, palette.edgeFor(face), shape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -309,15 +312,17 @@ fun NeoIconButton(
     val interaction = remember { MutableInteractionSource() }
     val press = rememberPressProgress(interaction, enabled)
     val iconTint = if (tint != Color.Unspecified) tint else palette.contentFor(fill)
+    val focused by interaction.collectIsFocusedAsState()
 
     Box(
         modifier = modifier
             .size(size)
             .neoFrame(
                 fill = fill,
-                borderColor = palette.edgeFor(fill),
+                borderColor = if (focused) iconTint else palette.edgeFor(fill),
                 shadowColor = palette.shadow,
                 shape = shape,
+                borderWidth = if (focused) 2.dp else NeoDimens.border,
                 shadowOffset = shadow,
                 press = press,
             )
@@ -348,6 +353,7 @@ fun NeoSegmented(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val palette = Neo.palette
     val haptics = rememberHaptics()
@@ -378,8 +384,9 @@ fun NeoSegmented(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = NeoDimens.touch)
+                    .fillMaxHeight()
                     .then(if (selected) Modifier.background(palette.cherry) else Modifier)
-                    .selectable(selected = selected, role = Role.RadioButton) {
+                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
                         if (!selected) haptics(NeoHaptic.Tap)
                         onSelect(index)
                     }
@@ -390,6 +397,7 @@ fun NeoSegmented(
                     text = option,
                     style = MaterialTheme.typography.labelMedium,
                     color = if (selected) palette.onCherry else palette.ink,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -533,7 +541,6 @@ private fun NeoSliderThumb(interaction: MutableInteractionSource) {
 private fun NeoSliderTrack(state: SliderState) {
     val palette = Neo.palette
     val ink = palette.purple
-    val tick = palette.muted.copy(alpha = 0.35f)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -549,7 +556,9 @@ private fun NeoSliderTrack(state: SliderState) {
             .drawBehind {
                 val range = state.valueRange.endInclusive - state.valueRange.start
                 val fraction = if (range > 0f) ((state.value - state.valueRange.start) / range).coerceIn(0f, 1f) else 0f
-                drawRect(ink, size = Size(size.width * fraction, size.height))
+                val filledWidth = size.width * fraction
+                val start = if (layoutDirection == LayoutDirection.Rtl) size.width - filledWidth else 0f
+                drawRect(ink, topLeft = Offset(start, 0f), size = Size(filledWidth, size.height))
             },
     )
 }
@@ -912,6 +921,7 @@ fun NeoEmptyState(
     modifier: Modifier = Modifier,
     fill: Color = Neo.palette.card,
     art: (@Composable BoxScope.() -> Unit)? = null,
+    actionEnabled: Boolean = true,
 ) {
     val palette = Neo.palette
     NeoCard(
@@ -944,6 +954,7 @@ fun NeoEmptyState(
         NeoButton(
             text = action,
             onClick = onAction,
+            enabled = actionEnabled,
             modifier = Modifier.fillMaxWidth(),
             haptic = NeoHaptic.Confirm,
         )
