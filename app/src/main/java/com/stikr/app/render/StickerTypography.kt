@@ -35,7 +35,12 @@ object StickerTypography {
             "mono" -> Typeface.MONOSPACE
             else -> Typeface.SANS_SERIF
         }
-        val style = (if (bold) Typeface.BOLD else 0) or (if (italic) Typeface.ITALIC else 0)
+        val style = when {
+            bold && italic -> Typeface.BOLD_ITALIC
+            bold -> Typeface.BOLD
+            italic -> Typeface.ITALIC
+            else -> Typeface.NORMAL
+        }
         return Typeface.create(base, style)
     }
 }
