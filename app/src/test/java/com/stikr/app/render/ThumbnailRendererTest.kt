@@ -74,4 +74,21 @@ class ThumbnailRendererTest {
         }
         normal.recycle()
     }
+
+    @Test fun pastedMultilineCaptionLeavesBothCoverMarginsClear() {
+        val caption = List(140) { "I" }.joinToString("\n")
+        val background = Color.WHITE
+        val cover = ThumbnailRenderer.text(ThumbnailText(text = caption, background = background, color = Color.BLACK))
+        try {
+            val pixels = IntArray(cover.width * cover.height)
+            cover.getPixels(pixels, 0, cover.width, 0, 0, cover.width, cover.height)
+            val first = pixels.indexOfFirst { it != background } / cover.width
+            val last = pixels.indexOfLast { it != background } / cover.width
+            assertTrue(first >= 80)
+            assertTrue(last < cover.height - 80)
+            assertTrue(last - first > cover.height / 2)
+        } finally {
+            cover.recycle()
+        }
+    }
 }
