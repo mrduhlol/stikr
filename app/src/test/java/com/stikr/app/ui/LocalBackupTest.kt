@@ -11,6 +11,7 @@ import java.io.File
 import java.time.Duration
 import java.util.zip.ZipInputStream
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -71,6 +72,7 @@ class LocalBackupTest {
     }
 
     @Test fun sharedPackIsReadableThroughFileProvider() {
+        assumeTrue("FileProvider's Android path checks require slash-separated canonical paths", File.separatorChar == '/')
         val repo = PackRepository(root)
         val pack = repo.createPack("Share these")
         repo.addSticker(pack.id, byteArrayOf(1, 2, 3), "share.webp")
@@ -88,6 +90,32 @@ class LocalBackupTest {
         ZipInputStream(input).use { archive ->
             assertNotNull(archive.nextEntry)
         }
+    }
+
+    @Test fun sharedPackArchiveRestoresOnlyTheRequestedPack() {
+        val source = PackRepository(root)
+        val selected = source.createPack("Shared pack")
+        source.createPack("Private pack")
+        val archive = folder.newFile("shared.stikrpack")
+        source.exportPack(selected.id, archive)
+
+        val target = PackRepository(folder.newFolder("recipient"))
+        assertEquals(1, target.importBackup(archive, requirePacks = true))
+        assertEquals(selected.id, target.listPacks().single().id)
+        assertEquals(0, target.importBackup(archive, requirePacks = true))
+    }
+
+    @Test fun emptySharedArchiveDoesNotReportAnUpToDatePack() {
+        val archive = folder.newFile("empty.stikrpack")
+        PackRepository(folder.newFolder("empty-share")).exportBackup(archive)
+        val keep = PackRepository(root).createPack("Keep existing pack")
+        val vm = MainViewModel(app)
+
+        vm.importSharedPack(Uri.fromFile(archive))
+        await { vm.message.value != null }
+
+        assertTrue(vm.message.value.orEmpty().startsWith("Couldn't import this pack"))
+        assertEquals(keep.id, PackRepository(root).listPacks().single().id)
     }
 
     private fun await(condition: () -> Boolean) {
