@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.content.IntentCompat
 import com.stikr.app.data.PackRepository
 import com.stikr.app.ui.neo.Neo
 import com.stikr.app.ui.neo.NeoSnackbar
@@ -61,6 +62,7 @@ fun StikrApp(
     var singleEditing by rememberSaveable { mutableStateOf(false) }
     var showLocalBackup by rememberSaveable { mutableStateOf(false) }
     var restoreUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var handledSharedPack by rememberSaveable { mutableStateOf(false) }
     val backupBusy by viewModel.localBackupBusy.collectAsStateWithLifecycle()
     val saveBackup = rememberLauncherForActivityResult(object : ActivityResultContracts.CreateDocument("application/zip") {
         override fun createIntent(context: android.content.Context, input: String): android.content.Intent =
@@ -166,10 +168,11 @@ fun StikrApp(
                 )
             }
             makeSticker(sharedPhoto)
-        } else if (SharedImageIntake.isPackShare(incoming)) {
+        } else if (!handledSharedPack && SharedImageIntake.isPackShare(incoming)) {
             val uri = incoming?.data
-                ?: incoming?.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                ?: incoming?.let { IntentCompat.getParcelableExtra(it, Intent.EXTRA_STREAM, Uri::class.java) }
             if (uri != null) {
+                handledSharedPack = true
                 runCatching {
                     context.contentResolver.takePersistableUriPermission(
                         uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
