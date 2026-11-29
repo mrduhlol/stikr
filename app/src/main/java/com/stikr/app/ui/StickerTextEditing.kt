@@ -10,6 +10,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.stikr.app.render.StickerRenderer.Style
 import com.stikr.app.ui.neo.*
@@ -85,7 +88,8 @@ internal fun StickerTextPanel(
     NeoCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
         Text("Your text", style = MaterialTheme.typography.titleLarge, color = palette.ink)
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val compactPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeoOutlinedButton("Add text", {
                 if (style.caption.isBlank() && style.extraCaptions.isEmpty()) {
                     onStyle(style.copy(caption="Your text",captionX=.5f,captionY=.5f,captionFont="condensed",captionSize=60));onSelected(0)
@@ -93,18 +97,33 @@ internal fun StickerTextPanel(
                     onStyle(style.copy(extraCaptions=style.extraCaptions + Style(caption="Your text",captionX=.5f,captionY=.5f,captionFont="condensed",captionSize=60)))
                     onSelected(style.extraCaptions.size+1)
                 }
-            }, enabled=enabled && style.extraCaptions.size<19, modifier=Modifier.weight(1f))
+            }, enabled=enabled && style.extraCaptions.size<19, modifier=Modifier.weight(1f).fillMaxHeight(), contentPadding=compactPadding)
             NeoOutlinedButton("Duplicate", {
                 onStyle(style.copy(extraCaptions=style.extraCaptions + layer.copy(captionY=((layer.captionY?:.5f)+.05f).coerceAtMost(1f))))
                 onSelected(style.extraCaptions.size+1)
-            }, enabled=enabled && layer.caption.isNotBlank() && style.extraCaptions.size<19, modifier=Modifier.weight(1f))
+            }, enabled=enabled && layer.caption.isNotBlank() && style.extraCaptions.size<19, modifier=Modifier.weight(1f).fillMaxHeight(), contentPadding=compactPadding)
         }
         if (style.extraCaptions.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
-            (listOf(style) + style.extraCaptions).indices.chunked(4).forEach { row ->
-                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { row.forEach { i ->
-                    NeoButton("Text ${i+1}", { onSelected(i) }, modifier=Modifier.weight(1f), fill=if(i==selected) palette.cherry else palette.card)
-                } }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = if (maxWidth >= 384.dp * LocalDensity.current.fontScale) 4 else 2
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (0..style.extraCaptions.size).chunked(columns).forEach { indices ->
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            indices.forEach { index ->
+                                NeoButton(
+                                    text = "Text ${index + 1}",
+                                    onClick = { onSelected(index) },
+                                    modifier = Modifier.weight(1f).fillMaxHeight().semantics { this.selected = index == selected },
+                                    fill = if (index == selected) palette.cherry else palette.card,
+                                    enabled = enabled,
+                                    contentPadding = compactPadding,
+                                )
+                            }
+                            repeat(columns - indices.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -143,9 +162,9 @@ internal fun StickerTextPanel(
         val angle = ((layer.captionRotation + 180f) % 360f + 360f) % 360f - 180f
         Text("Rotation · ${angle.roundToInt()}°",color=palette.ink)
         NeoSlider(angle,{change(layer.copy(captionRotation=it))},-180f..180f,"Text rotation")
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            NeoOutlinedButton("Re-centre",{change(layer.copy(captionX=.5f,captionY=.5f))},modifier=Modifier.weight(1f))
-            NeoOutlinedButton("Reset rotation",{change(layer.copy(captionRotation=0f))},modifier=Modifier.weight(1f))
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            NeoOutlinedButton("Re-centre",{change(layer.copy(captionX=.5f,captionY=.5f))},modifier=Modifier.weight(1f).fillMaxHeight(),enabled=enabled,contentPadding=compactPadding)
+            NeoOutlinedButton("Reset rotation",{change(layer.copy(captionRotation=0f))},modifier=Modifier.weight(1f).fillMaxHeight(),enabled=enabled,contentPadding=compactPadding)
         }
         Spacer(Modifier.height(10.dp))
         NeoOutlinedButton("Fit text to canvas", {
