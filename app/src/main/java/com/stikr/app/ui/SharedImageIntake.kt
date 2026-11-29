@@ -15,7 +15,10 @@ object SharedImageIntake {
     /** Pack backups arrive as zips; photos must never be handed to the importer. */
     fun isPackShare(intent: Intent?): Boolean {
         val action = intent?.action ?: return false
-        return (action == Intent.ACTION_VIEW || action == Intent.ACTION_SEND) && intent.type in packTypes
+        val type = intent.type
+        // Android can resolve a VIEW intent's MIME type from its content URI.
+        if (type == null) return action == Intent.ACTION_VIEW && intent.data != null
+        return (action == Intent.ACTION_VIEW || action == Intent.ACTION_SEND) && type in packTypes
     }
 
     fun packUri(intent: Intent?): Uri? {
