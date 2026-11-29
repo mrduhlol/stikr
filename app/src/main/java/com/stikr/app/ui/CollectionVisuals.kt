@@ -139,9 +139,16 @@ fun PackCollectionCard(pack: StickerPack, modifier: Modifier = Modifier, onClick
             Box(Modifier.fillMaxWidth().aspectRatio(3f/4f).background(tint.copy(alpha=.6f)).semantics { contentDescription = "${pack.name} thumbnail" }) {
                 artwork?.let { Image(it.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
-            Row(Modifier.fillMaxWidth().padding(top=10.dp), horizontalArrangement=Arrangement.SpaceBetween) {
-                Text("CHECKPOINT $date · #$unique", fontSize=8.sp, lineHeight=11.sp, color=ink, modifier=Modifier.weight(1f))
-                Text("${pack.stickerCount}/30", fontSize=10.sp, color=ink, modifier=Modifier.padding(start=3.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("CHECKPOINT $date", fontSize = 8.sp, lineHeight = 11.sp, color = ink)
+                    Text("#$unique", fontSize = 8.sp, lineHeight = 11.sp, color = ink)
+                }
+                Text("${pack.stickerCount}/30", fontSize = 10.sp, color = ink)
             }
             Text(pack.name, fontSize=titleSize, lineHeight=titleSize * 1.06f, letterSpacing=(-.5).sp, fontFamily=FontFamily(StickerTypography.typeface("condensed", true)), color=ink, maxLines=3, overflow=TextOverflow.Ellipsis, modifier=Modifier.padding(top=8.dp))
             Text("by ${pack.author}", fontSize=11.sp, lineHeight=15.sp, color=ink, maxLines=2, overflow=TextOverflow.Ellipsis, modifier=Modifier.padding(top=5.dp))
