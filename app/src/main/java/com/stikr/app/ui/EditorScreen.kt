@@ -19,14 +19,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -142,10 +145,10 @@ fun EditorScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(start = NeoDimens.gutter, end = NeoDimens.gutter + NeoDimens.shadow, top = 8.dp),
         ) {
-            TopBar(packName = packName, editing = state.editingFileName != null, onBack = leave)
+            TopBar(packName = packName, editing = state.editingFileName != null, onBack = leave, enabled = !state.saving)
             if (bulkEdit) Text("Pack edit · applies this look and text to every sticker. Stored originals are kept.", color = palette.muted, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(18.dp))
 
@@ -159,7 +162,7 @@ fun EditorScreen(
             Spacer(Modifier.height(NeoDimens.gap + NeoDimens.shadow / 2))
 
             StickerTextPanel(
-                state.style, state.source != null && !state.saving, selectedText, { selectedText = it }, onStyle,
+                state.style, state.source != null && !state.loading && !state.saving, selectedText, { selectedText = it }, onStyle,
                 recentCaptions = recentCaptions,
                 onPickCaption = { caption ->
                     val layer = state.style.textLayer(selectedText)
@@ -193,7 +196,7 @@ fun EditorScreen(
 }
 
 @Composable
-private fun TopBar(packName: String, editing: Boolean, onBack: () -> Unit) {
+private fun TopBar(packName: String, editing: Boolean, onBack: () -> Unit, enabled: Boolean) {
     val palette = Neo.palette
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -203,6 +206,7 @@ private fun TopBar(packName: String, editing: Boolean, onBack: () -> Unit) {
             onClick = onBack,
             icon = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = "Back",
+            enabled = enabled,
         )
         Column(modifier = Modifier.padding(start = 14.dp)) {
             Text(
@@ -225,6 +229,7 @@ private fun TopBar(packName: String, editing: Boolean, onBack: () -> Unit) {
 @Composable
 private fun PreviewCard(state: EditorState, onPickPhoto: () -> Unit, selected: Int, onStyle: (StickerRenderer.Style) -> Unit) {
     val palette = Neo.palette
+    val empty = state.source == null && !state.loading
     NeoCard(
         modifier = Modifier.fillMaxWidth(),
         shadow = NeoDimens.shadowLarge,
@@ -233,15 +238,14 @@ private fun PreviewCard(state: EditorState, onPickPhoto: () -> Unit, selected: I
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
+                .then(if (empty) Modifier.heightIn(min = 220.dp) else Modifier.aspectRatio(1f))
                 .stickerTextGestures(state.style, selected, state.ready, onStyle)
-                .clip(NeoShapes.control),
+                .clip(NeoShapes.control)
+                .background(palette.creamDim),
             contentAlignment = Alignment.Center,
         ) {
-            if (state.source != null || state.loading) {
+            if (!empty) {
                 CheckerboardBackground(Modifier.fillMaxSize())
-            } else {
-                Box(Modifier.fillMaxSize().background(palette.creamDim))
             }
 
             state.preview?.let { preview ->
@@ -255,7 +259,7 @@ private fun PreviewCard(state: EditorState, onPickPhoto: () -> Unit, selected: I
                 )
             }
 
-            if (state.source == null && !state.loading) {
+            if (empty) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(24.dp),
@@ -379,7 +383,7 @@ private fun CutoutCard(state: EditorState, onCutout: (Boolean) -> Unit) {
             NeoSwitch(
                 checked = state.cutoutEnabled,
                 onCheckedChange = onCutout,
-                enabled = state.source != null && !state.loading,
+                enabled = state.source != null && !state.loading && !state.saving,
                 contentDescription = "Auto cut-out",
             )
         }
@@ -389,7 +393,7 @@ private fun CutoutCard(state: EditorState, onCutout: (Boolean) -> Unit) {
 @Composable
 private fun OutlineCard(state: EditorState, onStyle: (StickerRenderer.Style) -> Unit) {
     val palette = Neo.palette
-    val enabled = state.source != null
+    val enabled = state.source != null && !state.loading && !state.saving
     NeoCard(
         modifier = Modifier.fillMaxWidth(),
         padding = PaddingValues(18.dp),
@@ -440,6 +444,7 @@ private fun OutlineCard(state: EditorState, onStyle: (StickerRenderer.Style) -> 
                         label = outline.label,
                         selected = state.style.outlineColor == outline,
                         onClick = { onStyle(state.style.copy(outlineColor = outline)) },
+                        enabled = enabled,
                     )
                 }
             }
