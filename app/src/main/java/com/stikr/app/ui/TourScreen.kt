@@ -20,7 +20,11 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -40,17 +44,27 @@ fun TourOverlay(onDone: () -> Unit) {
         "Set the look for the whole pack. Keep the original edges, add words, or fine-tune one sticker at a time.",
         "Feel a gentle tick as you slide to WhatsApp. Save a local backup whenever you want to keep a copy.",
     )
-    BackHandler { }
+    BackHandler { if (page > 0) page-- else onDone() }
     Column(Modifier.fillMaxSize().collectionBackground().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 18.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.stikr_ghost), "stikr", Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
             Spacer(Modifier.weight(1f))
-            Text("0${page + 1} / 03", style = MaterialTheme.typography.labelMedium, color = p.muted)
+            Text(
+                "0${page + 1} / 03",
+                style = MaterialTheme.typography.labelMedium,
+                color = p.muted,
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = "Page ${page + 1} of ${titles.size}"
+                    liveRegion = LiveRegionMode.Polite
+                },
+            )
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            TourArtwork(page, Modifier.fillMaxWidth().height(390.dp).padding(vertical = 12.dp))
-            Text(titles[page], style = MaterialTheme.typography.headlineLarge, color = p.ink, modifier = Modifier.semantics { heading() })
-            Text(bodies[page], style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 16.dp, bottom = 24.dp))
+        key(page) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                TourArtwork(page, Modifier.fillMaxWidth().height(390.dp).padding(vertical = 12.dp))
+                Text(titles[page], style = MaterialTheme.typography.headlineLarge, color = p.ink, modifier = Modifier.semantics { heading() })
+                Text(bodies[page], style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 16.dp, bottom = 24.dp))
+            }
         }
         Row(Modifier.padding(top = 18.dp, bottom = 22.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             repeat(3) { index ->
@@ -86,7 +100,7 @@ private fun TourArtwork(page: Int, modifier: Modifier) {
                 photos.chunked(3).forEach { row ->
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         row.forEach { image ->
-                            Image(painterResource(image), "Sticker example", Modifier.size(76.dp).clip(RoundedCornerShape(10.dp))
+                            Image(painterResource(image), null, Modifier.size(76.dp).clip(RoundedCornerShape(10.dp))
                                 .background(p.card).padding(6.dp), contentScale=ContentScale.Fit)
                         }
                     }
