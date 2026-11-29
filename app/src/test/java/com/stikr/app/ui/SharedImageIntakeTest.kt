@@ -55,11 +55,28 @@ class SharedImageIntakeTest {
 
     @Test
     fun packShareIsStillSentToTheImporter() {
+        val archive = Uri.parse("content://packs/1")
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
-            putExtra(Intent.EXTRA_STREAM, Uri.parse("content://packs/1"))
+            putExtra(Intent.EXTRA_STREAM, archive)
         }
         assertTrue(SharedImageIntake.isPackShare(intent))
+        assertEquals(archive, SharedImageIntake.packUri(intent))
+    }
+
+    @Test
+    fun openPackAcceptsContentUriWithInferredMimeType() {
+        val archive = Uri.parse("content://packs/1")
+        assertEquals(archive, SharedImageIntake.packUri(Intent(Intent.ACTION_VIEW, archive)))
+    }
+
+    @Test
+    fun unrelatedShareIsIgnored() {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, Uri.parse("content://notes/1"))
+        }
+        assertNull(SharedImageIntake.packUri(intent))
     }
 
     @Test
