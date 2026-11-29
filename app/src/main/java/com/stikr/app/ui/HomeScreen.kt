@@ -120,13 +120,32 @@ fun HomeScreen(
 }
 
 @Composable
-private fun CreationControl(title:String,subtitle:String,primary:Boolean,modifier:Modifier,onClick:()->Unit) {
-    val p=Neo.palette
-    Surface(onClick={ com.stikr.app.audio.AppSounds.click(); onClick() },modifier=modifier.heightIn(min=144.dp),shape=RoundedCornerShape(15.dp),color=p.card,contentColor=p.ink,border=BorderStroke(1.dp,if(primary)Color(0xFF677257) else Color(0xFF414A3B))) { Column(Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(if(primary)Color(0xFF303B29) else p.card,Color(0xFF1B2119)))).padding(15.dp)) {
-        Icon(if(primary) Icons.Default.Add else Icons.Default.Edit,null,Modifier.size(24.dp))
-        Text(title,fontSize=18.sp,lineHeight=21.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(top=10.dp,bottom=7.dp))
-        Text(subtitle,fontSize=11.sp,color=p.muted)
-    } }
+private fun CreationControl(title: String, subtitle: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val palette = Neo.palette
+    val fill = if (primary) palette.cherry else palette.card
+    Surface(
+        onClick = {
+            com.stikr.app.audio.AppSounds.click()
+            onClick()
+        },
+        modifier = modifier.heightIn(min = 144.dp),
+        shape = RoundedCornerShape(15.dp),
+        color = palette.card,
+        contentColor = palette.ink,
+        border = BorderStroke(1.dp, palette.edgeFor(fill)),
+    ) {
+        Column(Modifier.background(Brush.linearGradient(listOf(fill, Color(0xFF1B2119)))).padding(15.dp)) {
+            Icon(if (primary) Icons.Default.Add else Icons.Default.Edit, null, Modifier.size(24.dp))
+            Text(
+                title,
+                fontSize = 18.sp,
+                lineHeight = 21.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 10.dp, bottom = 7.dp),
+            )
+            Text(subtitle, fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted)
+        }
+    }
 }
 
 /** One dialog for both "New pack" and "Rename pack". */
