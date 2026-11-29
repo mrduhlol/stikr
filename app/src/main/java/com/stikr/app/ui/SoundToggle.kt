@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -19,8 +19,8 @@ import com.stikr.app.ui.neo.Neo
 
 @Composable
 fun SoundToggle(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    remember(context.applicationContext) { AppSounds.initialize(context) }
+    val app = LocalContext.current.applicationContext
+    LaunchedEffect(app) { AppSounds.initialize(app) }
     val enabled by AppSounds.enabled.collectAsState()
     IconButton(
         onClick = { AppSounds.toggle() },
