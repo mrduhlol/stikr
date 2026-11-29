@@ -186,7 +186,12 @@ internal fun slideConfirmed(position: Float, travel: Float): Boolean = travel > 
 
 /** Drag to confirm by touch. Keyboard and TalkBack use explicit confirmation actions. */
 @Composable
-fun SlideExport(enabled: Boolean = true, busy: Boolean = false, onConfirm: () -> Unit, modifier: Modifier = Modifier) {
+fun SlideExport(
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+) {
     val context = LocalContext.current
     val reducedMotion = remember(context) {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
