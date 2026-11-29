@@ -49,8 +49,9 @@ object ImageLoader {
     }
 
     private fun orientAndScale(resolver: ContentResolver, uri: Uri, bitmap: Bitmap, maxDimension: Int): Bitmap {
+        val orientation = readOrientation(resolver.openInputStream(uri))
         val matrix = Matrix().apply {
-            when (readOrientation(resolver.openInputStream(uri))) {
+            when (orientation) {
                 ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> setScale(-1f, 1f)
                 ExifInterface.ORIENTATION_FLIP_VERTICAL -> setScale(1f, -1f)
                 ExifInterface.ORIENTATION_ROTATE_90 -> setRotate(90f)
@@ -62,7 +63,10 @@ object ImageLoader {
             val longest = max(bitmap.width, bitmap.height)
             if (longest > maxDimension) {
                 val scale = maxDimension.toFloat() / longest
-                postScale(scale, scale)
+                val swapsAxes = orientation in ExifInterface.ORIENTATION_TRANSPOSE..ExifInterface.ORIENTATION_ROTATE_270
+                val width = if (swapsAxes) bitmap.height else bitmap.width
+                val height = if (swapsAxes) bitmap.width else bitmap.height
+                postScale(max(scale, 1f / width), max(scale, 1f / height))
             }
         }
         if (matrix.isIdentity) return bitmap
