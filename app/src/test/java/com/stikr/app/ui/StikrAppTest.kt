@@ -213,13 +213,18 @@ class StikrAppTest : ScreenRenderHarness() {
         show(viewModel)
         openReadyEditor(viewModel)
         val destination = File(app.filesDir, "packs/${viewModel.editor.value!!.packId}")
-        assertTrue(destination.setWritable(false, false))
+        val parkedPack = File(destination.parentFile, ".${destination.name}-retry-test")
+        assertTrue(destination.renameTo(parkedPack))
         try {
+            assertTrue(destination.createNewFile())
             compose.onNodeWithText("Save only", ignoreCase = true).performClick()
             await { viewModel.message.value == "Couldn't save the sticker" }
             assertTrue(viewModel.editor.value?.ready == true)
             compose.onNodeWithText("Save only", ignoreCase = true).assertIsDisplayed()
-        } finally { destination.setWritable(true, false) }
+        } finally {
+            destination.delete()
+            assertTrue(parkedPack.renameTo(destination))
+        }
         compose.onNodeWithText("Save only", ignoreCase = true).performClick()
         await { viewModel.editor.value == null }
         settle()
