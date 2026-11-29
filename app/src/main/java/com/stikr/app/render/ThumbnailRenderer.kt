@@ -66,17 +66,22 @@ object ThumbnailRenderer {
             typeface = StickerTypography.typeface(style.font, style.bold, style.italic)
             textSize = style.size.coerceIn(32, 400).toFloat()
         }
-        fun layout() = StaticLayout.Builder.obtain(style.text.take(500), 0, style.text.take(500).length, paint, WIDTH - 144)
+        val caption = style.text.take(500)
+        val textWidth = WIDTH - 144
+        val textHeight = HEIGHT - 160
+        fun layout() = StaticLayout.Builder.obtain(caption, 0, caption.length, paint, textWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false).setLineSpacing(0f, 1.08f).build()
         var text = layout()
-        while (text.height > HEIGHT - 160 && paint.textSize > 20f) {
+        while (text.height > textHeight && paint.textSize > 20f) {
             paint.textSize -= 2f
             text = layout()
         }
-        canvas.save()
-        canvas.translate(72f, (HEIGHT - text.height) / 2f)
+        val scale = (textHeight.toFloat() / text.height.coerceAtLeast(1)).coerceAtMost(1f)
+        val save = canvas.save()
+        canvas.translate((WIDTH - textWidth * scale) / 2f, (HEIGHT - text.height * scale) / 2f)
+        canvas.scale(scale, scale)
         text.draw(canvas)
-        canvas.restore()
+        canvas.restoreToCount(save)
     }
 
     fun png(bitmap: Bitmap): ByteArray = ByteArrayOutputStream().use {
