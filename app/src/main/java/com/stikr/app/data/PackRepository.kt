@@ -238,9 +238,10 @@ class PackRepository(private val root: File) {
      * Validates the complete archive before merging. Newer local packs win; equal
      * versions also keep local state. Returns the number of packs installed.
      */
-    fun importBackup(source: File): Int = synchronized(lock) {
+    fun importBackup(source: File, requirePacks: Boolean = false): Int = synchronized(lock) {
         root.mkdirs()
         BackupArchive.validate(source, root).use { validated ->
+            require(!requirePacks || validated.packs.isNotEmpty()) { "The archive contains no sticker packs" }
             val reservedDisplayIds = root.listFiles { f -> f.isDirectory }.orEmpty().mapNotNull { dir ->
                 runCatching { JSONObject(File(dir, PACK_FILE).readText()).optString("displayId").takeIf { it.isNotBlank() } }.getOrNull()
             }.toMutableSet()
@@ -256,9 +257,7 @@ class PackRepository(private val root: File) {
             var rollbackComplete = true
             try {
                 install.forEach { pack ->
-                    val stagedDir = File(staging, "new-${pack.id}").apply { mkdirs() }
-                    pack.files.forEach { (name, file) -> Files.copy(file.toPath(), File(stagedDir, name).toPath()) }
-                    val metaFile = File(stagedDir, PACK_FILE)
+                    val metaFile = File(File(validated.temp, pack.id), PACK_FILE)
                     val json = JSONObject(metaFile.readText())
                     var displayId = json.optString("displayId")
                     val previousDisplayId = readPack(File(root, pack.id))?.displayId
@@ -277,7 +276,7 @@ class PackRepository(private val root: File) {
                         Files.move(target.toPath(), backup.toPath(), StandardCopyOption.ATOMIC_MOVE)
                         movedOld += target to backup
                     }
-                    val stagedDir = File(staging, "new-${pack.id}")
+                    val stagedDir = File(validated.temp, pack.id)
                     Files.move(stagedDir.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
                     movedNew += target
                 }
