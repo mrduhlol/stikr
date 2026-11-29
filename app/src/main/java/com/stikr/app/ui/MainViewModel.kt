@@ -66,6 +66,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val captions = _captions.asStateFlow()
     private val _localBackupBusy = MutableStateFlow(false)
     val localBackupBusy: StateFlow<Boolean> = _localBackupBusy.asStateFlow()
+    private val _sharedPhotoPackId = MutableStateFlow<String?>(null)
+    val sharedPhotoPackId = _sharedPhotoPackId.asStateFlow()
+    private var sharedPhotoIntakeStarted = false
 
     fun exportLocalBackup(uri: Uri) = transferLocalBackup(uri, restore = false)
     fun restoreLocalBackup(uri: Uri) = transferLocalBackup(uri, restore = true)
@@ -273,6 +276,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             startEditor(pack.id)
             onReady(pack.id)
         }
+    }
+
+    fun openSharedPhoto(uri: Uri) {
+        if (sharedPhotoIntakeStarted) return
+        sharedPhotoIntakeStarted = true
+        startSingleSticker { packId ->
+            loadImage(uri)
+            _sharedPhotoPackId.value = packId
+        }
+    }
+
+    fun consumeSharedPhotoNavigation() {
+        _sharedPhotoPackId.value = null
     }
 
     fun renamePackAuthor(packId: String, author: String) {
