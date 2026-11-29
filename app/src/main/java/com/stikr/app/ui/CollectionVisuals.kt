@@ -112,7 +112,9 @@ private fun coverTint(image: android.graphics.Bitmap): Color {
 fun PackCollectionCard(pack: StickerPack, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, coverResource: Int? = null) {
     val context = LocalContext.current
     remember(context) { StickerTypography.initialize(context); true }
-    val artwork by produceState<CoverArtwork?>(null, context, pack.id, pack.contentVersion, coverResource) {
+    val artwork by produceState<CoverArtwork?>(
+        null, context, pack.id, pack.thumbnailImage, pack.stickers.firstOrNull(), pack.contentVersion, coverResource,
+    ) {
         val bitmap = withContext(Dispatchers.IO) {
             if (coverResource != null) {
                 BitmapFactory.decodeResource(context.resources, coverResource)
@@ -207,7 +209,8 @@ fun SlideExport(enabled: Boolean = true, busy: Boolean = false, onConfirm: () ->
         .onSizeChanged { width=it.width.toFloat() }
         .onFocusChanged { focused = it.isFocused }
         .onKeyEvent { event ->
-            if (active && event.key in listOf(Key.Enter, Key.Spacebar, Key.DirectionCenter)) {
+            val key = event.key
+            if (active && (key == Key.Enter || key == Key.Spacebar || key == Key.DirectionCenter)) {
                 if (event.type == KeyEventType.KeyUp) latestConfirm()
                 true
             } else false
