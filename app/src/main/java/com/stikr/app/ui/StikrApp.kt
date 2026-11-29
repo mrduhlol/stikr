@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.core.content.IntentCompat
 import com.stikr.app.data.PackRepository
 import com.stikr.app.ui.neo.Neo
 import com.stikr.app.ui.neo.NeoSnackbar
@@ -87,6 +86,7 @@ fun StikrApp(
     val showTour by viewModel.showTour.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
     val captions by viewModel.captions.collectAsStateWithLifecycle()
+    val sharedPhotoPackId by viewModel.sharedPhotoPackId.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val whatsappLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val validationError = result.data?.getStringExtra("validation_error")
@@ -145,14 +145,20 @@ fun StikrApp(
         singleEditing = false
     }
 
-    fun makeSticker(initialPhoto: Uri? = null) {
+    fun openSingleEditor(id: String) {
         bulkEditing = false
-        viewModel.startSingleSticker { id ->
-            packId = id
-            singleEditing = true
-            savingToNewPack = false
-            screen = Screen.EDITOR.name
-            if (initialPhoto != null) viewModel.loadImage(initialPhoto)
+        packId = id
+        singleEditing = true
+        savingToNewPack = false
+        screen = Screen.EDITOR.name
+    }
+
+    fun makeSticker() = viewModel.startSingleSticker { openSingleEditor(it) }
+
+    LaunchedEffect(sharedPhotoPackId) {
+        sharedPhotoPackId?.let { id ->
+            openSingleEditor(id)
+            viewModel.consumeSharedPhotoNavigation()
         }
     }
 
@@ -167,10 +173,9 @@ fun StikrApp(
                     sharedPhoto, Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
-            makeSticker(sharedPhoto)
-        } else if (!handledSharedPack && SharedImageIntake.isPackShare(incoming)) {
-            val uri = incoming?.data
-                ?: incoming?.let { IntentCompat.getParcelableExtra(it, Intent.EXTRA_STREAM, Uri::class.java) }
+            viewModel.openSharedPhoto(sharedPhoto)
+        } else if (!handledSharedPack) {
+            val uri = SharedImageIntake.packUri(incoming)
             if (uri != null) {
                 handledSharedPack = true
                 runCatching {
