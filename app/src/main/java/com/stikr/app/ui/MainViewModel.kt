@@ -117,7 +117,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 }
                             }
                         }
-                        repo.importBackup(archive)
+                        repo.importBackup(archive, requirePacks = true)
                     } finally { archive.delete() }
                 }
                 loadPacks()
