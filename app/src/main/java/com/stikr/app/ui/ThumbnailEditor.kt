@@ -47,7 +47,6 @@ fun ThumbnailEditor(onSave: (ByteArray) -> Unit, onBack: () -> Unit, initialFile
     var mode by rememberSaveable { mutableStateOf(-1) }
     var source by remember { mutableStateOf<Bitmap?>(null) }
     var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
-    var initialized by rememberSaveable { mutableStateOf(false) }
     var crop by rememberSaveable(stateSaver = listSaver<ThumbnailCrop, Float>(
         save = { listOf(it.zoom, it.x, it.y) }, restore = { ThumbnailCrop(it[0], it[1], it[2]) },
     )) { mutableStateOf(ThumbnailCrop()) }
@@ -64,38 +63,38 @@ fun ThumbnailEditor(onSave: (ByteArray) -> Unit, onBack: () -> Unit, initialFile
     var error by remember { mutableStateOf<String?>(null) }
     val textStyle = ThumbnailText(words, font, textSize, bold, italic, background, textColor)
     var loadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    fun load(uri: Uri, reset: Boolean = true) {
-        selectedUri = uri.toString()
-        if (reset) { mode = 0; crop = ThumbnailCrop() }
+    fun load(uri: Uri, replacement: Boolean) {
         loadJob?.cancel()
         loadJob = scope.launch {
             working = true
             error = null
             try {
                 val loaded = withContext(Dispatchers.IO) { ImageLoader.load(context, uri, maxDimension = 1600) }
-                if (loaded == null) error = "This photo could not be opened. Choose another photo."
-                else source = loaded
+                if (loaded == null) {
+                    error = "This photo could not be opened. Choose another photo."
+                } else {
+                    source = loaded
+                    selectedUri = uri.toString()
+                    if (replacement) crop = ThumbnailCrop()
+                    if (replacement || mode == -1) mode = 0
+                }
             } finally { working = false }
         }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { uri -> load(uri) } }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
+        it?.let { uri -> load(uri, replacement = true) }
+    }
     LaunchedEffect(initialFile) {
         withContext(Dispatchers.IO) { StickerTypography.initialize(context) }
         fontsReady = true
-        if (selectedUri != null) load(Uri.parse(selectedUri), reset = false)
-        else if (!initialized) {
-            initialized = true
-            initialFile?.takeIf { it.exists() }?.let { load(Uri.fromFile(it)) }
-        }
-    }
-    DisposableEffect(source) {
-        val owned = source
-        onDispose { owned?.takeUnless { it.isRecycled }?.recycle() }
+        val uri = selectedUri?.let(Uri::parse)
+            ?: initialFile?.takeIf(File::isFile)?.let(Uri::fromFile)
+        uri?.let { load(it, replacement = false) }
     }
     BackHandler { if (!busy) onBack() }
-    Column(Modifier.fillMaxSize().collectionBackground().statusBarsPadding().navigationBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().collectionBackground().safeDrawingPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            NeoIconButton(onClick = { if (!busy) onBack() }, icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            NeoIconButton(onClick = onBack, icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", enabled = !busy)
             Text("Pack thumbnail", Modifier.padding(start = 14.dp), style = MaterialTheme.typography.headlineMedium, color = palette.ink)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -106,7 +105,7 @@ fun ThumbnailEditor(onSave: (ByteArray) -> Unit, onBack: () -> Unit, initialFile
             } else {
                 Text(if (mode == 0) "Frame your thumbnail" else "Make it yours", color = palette.ink, style = MaterialTheme.typography.titleLarge)
                 if (mode == 0) Text("Drag to position. Pinch or use Zoom to crop.", color = palette.muted, style = MaterialTheme.typography.bodySmall)
-                Box(Modifier.align(Alignment.CenterHorizontally).then(if (mode == 1) Modifier.widthIn(max = 232.dp) else Modifier).fillMaxWidth().aspectRatio(3f / 4f).background(palette.card), contentAlignment = Alignment.Center) {
+                Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 232.dp).fillMaxWidth().aspectRatio(3f / 4f).background(palette.card), contentAlignment = Alignment.Center) {
                     val photo = source
                     if (mode == 0 && photo == null) {
                         Text(if (busy) "Opening photo…" else "Choose a photo below", color = palette.muted)
@@ -143,10 +142,10 @@ fun ThumbnailEditor(onSave: (ByteArray) -> Unit, onBack: () -> Unit, initialFile
                     }
                 }
             }
-            error?.let { Text(it, color = palette.ink, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             Spacer(Modifier.height(12.dp))
         }
-        Box(Modifier.fillMaxWidth().padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             NeoButton(text = if (busy) "Preparing thumbnail…" else "Use thumbnail", enabled = !busy && ((mode == 0 && source != null) || (mode == 1 && fontsReady && words.isNotBlank())), modifier = Modifier.fillMaxWidth(), onClick = {
                 val photo = source
                 val selectedMode = mode
