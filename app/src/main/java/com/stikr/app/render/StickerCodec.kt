@@ -15,18 +15,17 @@ object StickerCodec {
     const val MAX_ICON_BYTES = 50 * 1024
 
     fun encodeWebp(bitmap: Bitmap, maxBytes: Int = MAX_STICKER_BYTES): ByteArray {
-        var quality = 90
-        var bytes = compress(bitmap, quality)
-        while (bytes.size > maxBytes && quality > 30) {
-            quality -= 15
-            bytes = compress(bitmap, quality)
+        require(maxBytes > 0)
+        for (quality in 90 downTo 0 step 15) {
+            val bytes = compress(bitmap, quality)
+            if (bytes.size <= maxBytes) return bytes
         }
-        return bytes
+        error("Could not encode WebP within $maxBytes bytes")
     }
 
     fun encodePng(bitmap: Bitmap): ByteArray {
         val out = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) && out.size() > 0) { "Could not encode PNG" }
         return out.toByteArray()
     }
 
@@ -38,7 +37,7 @@ object StickerCodec {
             Bitmap.CompressFormat.WEBP
         }
         val out = ByteArrayOutputStream()
-        bitmap.compress(format, quality, out)
+        check(bitmap.compress(format, quality, out) && out.size() > 0) { "Could not encode WebP" }
         return out.toByteArray()
     }
 }
