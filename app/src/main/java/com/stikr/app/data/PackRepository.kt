@@ -27,7 +27,7 @@ class PackRepository(private val root: File) {
 
     private val lock = Any()
     private data class Stamp(val modified: FileTime, val size: Long, val fileKey: Any?)
-    private data class CachedPack(val stamp: Stamp, val pack: StickerPack)
+    private data class CachedPack(val stamp: Stamp, val pack: StickerPack, val snapshot: String?)
     private val metadata = mutableMapOf<String, CachedPack>()
 
     fun listPacks(): List<StickerPack> = synchronized(lock) {
@@ -325,9 +325,10 @@ class PackRepository(private val root: File) {
         return try {
             // Without a file key, a same-length atomic replacement can share the old timestamp.
             val version = stamp(meta)
-            val cached = metadata[dir.name]?.takeIf { version.fileKey != null && it.stamp == version }
+            val snapshot = if (version.fileKey == null) meta.readText() else null
+            val cached = metadata[dir.name]?.takeIf { it.stamp == version && it.snapshot == snapshot }
             val pack = cached?.pack ?: run {
-                val json = JSONObject(meta.readText())
+                val json = JSONObject(snapshot ?: meta.readText())
                 val needsDisplayIdMigration = json.optString("displayId", "").isEmpty()
                 StickerPack(
                     id = json.getString("id"),
@@ -347,7 +348,7 @@ class PackRepository(private val root: File) {
                     starterStickers = json.optJSONArray("starterStickers")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
                     contentVersion = json.optLong("contentVersion", 1L),
                 ).also {
-                    metadata[dir.name] = CachedPack(version, it)
+                    metadata[dir.name] = CachedPack(version, it, snapshot)
                     if (needsDisplayIdMigration) writePack(it)
                 }
             }
@@ -381,9 +382,11 @@ class PackRepository(private val root: File) {
             .put("contentVersion", pack.contentVersion)
         val target = File(dir, PACK_FILE)
         val temp = File(dir, "$PACK_FILE.tmp")
-        temp.writeText(json.toString())
+        val content = json.toString()
+        temp.writeText(content)
         Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        metadata[pack.id] = CachedPack(stamp(target), pack)
+        val version = stamp(target)
+        metadata[pack.id] = CachedPack(version, pack, content.takeIf { version.fileKey == null })
     }
 
     private fun newPackId(): String =
