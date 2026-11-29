@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -44,7 +43,7 @@ fun TourOverlay(onDone: () -> Unit) {
         "Set the look for the whole pack. Keep the original edges, add words, or fine-tune one sticker at a time.",
         "Feel a gentle tick as you slide to WhatsApp. Save a local backup whenever you want to keep a copy.",
     )
-    BackHandler { if (page > 0) page-- else onDone() }
+    BackHandler { }
     Column(Modifier.fillMaxSize().collectionBackground().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 18.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.stikr_ghost), "stikr", Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
@@ -53,7 +52,7 @@ fun TourOverlay(onDone: () -> Unit) {
                 "0${page + 1} / 03",
                 style = MaterialTheme.typography.labelMedium,
                 color = p.muted,
-                modifier = Modifier.clearAndSetSemantics {
+                modifier = Modifier.semantics {
                     contentDescription = "Page ${page + 1} of ${titles.size}"
                     liveRegion = LiveRegionMode.Polite
                 },
