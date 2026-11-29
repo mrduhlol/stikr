@@ -14,14 +14,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -41,6 +43,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -121,18 +124,19 @@ fun PackScreen(
             if (remaining == 1) singlePicker.launch(request) else multiplePicker.launch(request)
         }
     }
-    val bars = WindowInsets.systemBars.asPaddingValues()
-
-    Box(modifier = Modifier.fillMaxSize().collectionBackground()) {
+    Scaffold(
+        containerColor = palette.paper,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        bottomBar = { ExportBar(count = count, exporting = exporting, onExport = onExport) },
+    ) { insets ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().collectionBackground().padding(insets),
             contentPadding = PaddingValues(
                 start = NeoDimens.gutter,
                 end = NeoDimens.gutter + NeoDimens.shadowSmall,
-                top = bars.calculateTopPadding() + 8.dp,
-                // Room for the pinned export band, so the last row scrolls clear of it.
-                bottom = bars.calculateBottomPadding() + 136.dp,
+                top = 8.dp,
+                bottom = 16.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(NeoDimens.gapSmall + NeoDimens.shadowSmall),
             verticalArrangement = Arrangement.spacedBy(NeoDimens.gapSmall + NeoDimens.shadowSmall),
@@ -193,19 +197,13 @@ fun PackScreen(
                     onClick = { openSticker = fileName },
                 )
             }
-            if (!full) {
+            if (!full && !importing) {
                 item(key = "add", contentType = "add") {
                     AddTile(onClick = pickPhotos)
                 }
             }
         }
 
-        ExportBar(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            count = count,
-            exporting = exporting,
-            onExport = onExport,
-        )
     }
 
     openSticker?.let { fileName ->
@@ -320,19 +318,16 @@ private fun TopBar(pack: StickerPack, onBack: () -> Unit, onRename: () -> Unit,
  */
 @Composable
 private fun ExportBar(
-    modifier: Modifier = Modifier,
     count: Int,
     exporting: Boolean,
     onExport: () -> Unit,
 ) {
     val palette = Neo.palette
-    val nav = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
-
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .background(palette.paper)
-            .padding(bottom = nav),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
     ) {
         Box(
             Modifier
@@ -516,16 +511,17 @@ private fun StickerSheet(
                 onClick = onEdit,
                 modifier = Modifier.fillMaxWidth(),
             )
-        },
-        actions = {
+            Spacer(Modifier.height(NeoDimens.gapSmall))
             NeoOutlinedButton(
                 text = "Duplicate",
                 onClick = onDuplicate,
                 icon = Icons.Default.Add,
                 shadow = NeoDimens.shadowSmall,
                 contentPadding = PaddingValues(vertical = 14.dp),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
+        },
+        actions = {
             NeoOutlinedButton(
                 text = "Delete",
                 onClick = onDelete,
