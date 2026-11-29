@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -223,8 +225,8 @@ fun NeoButton(
             text = text,
             style = textStyle,
             color = label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+            textAlign = TextAlign.Center,
         )
         if (trailingIcon != null) {
             Spacer(Modifier.width(10.dp))
@@ -737,6 +739,7 @@ fun NeoDialog(
         ) {
             Column(
                 modifier = modifier
+                    .widthIn(max = 480.dp)
                     .fillMaxWidth()
                     .neoFrame(
                         fill = palette.card,
@@ -746,7 +749,8 @@ fun NeoDialog(
                         shadowOffset = NeoDimens.shadowLarge,
                         clipContent = true,
                     )
-                    .background(Brush.linearGradient(listOf(Color(0xFF20251F), Color(0xFF171B17), Color(0xFF1B2018)))),
+                    .background(Brush.linearGradient(listOf(palette.card, palette.creamDim)))
+                    .verticalScroll(rememberScrollState()),
             ) {
                 if (!kicker.isNullOrBlank()) {
                     Box(
