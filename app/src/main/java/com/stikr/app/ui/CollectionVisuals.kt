@@ -75,35 +75,59 @@ private fun coverFile(pack: StickerPack, root: File): File? =
         if (pack.thumbnailImage == null) File(file.parentFile, "$it.source.png").takeIf { source -> source.isFile } ?: file else file
     }
 
+private val PackCardInk = Color(0xFF211B21)
+private val PackCardDefault = Color(0xFFE5D6C8)
+
+private data class CoverArtwork(val image: ImageBitmap, val tint: Color)
+
+private fun coverTint(image: android.graphics.Bitmap): Color {
+    var red = 0L
+    var green = 0L
+    var blue = 0L
+    var count = 0
+    val stepX = (image.width / 64).coerceAtLeast(1)
+    val stepY = (image.height / 64).coerceAtLeast(1)
+    for (y in 0 until image.height step stepY) {
+        for (x in 0 until image.width step stepX) {
+            val pixel = image.getPixel(x, y)
+            if (android.graphics.Color.alpha(pixel) <= 128) continue
+            red += android.graphics.Color.red(pixel)
+            green += android.graphics.Color.green(pixel)
+            blue += android.graphics.Color.blue(pixel)
+            count++
+        }
+    }
+    if (count == 0) return PackCardDefault
+
+    val average = Color((red / count).toInt(), (green / count).toInt(), (blue / count).toInt())
+    val paper = Color(0xFFF4E4D2)
+    val minimumLuminance = 4.5f * (PackCardInk.luminance() + .05f) - .05f
+    var tint = lerp(average, paper, .45f)
+    while (tint.luminance() < minimumLuminance) tint = lerp(tint, paper, .10f)
+    return tint
+}
+
 /** Shared by home, pack details and the confirmed-success celebration. */
 @Composable
 fun PackCollectionCard(pack: StickerPack, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, coverResource: Int? = null) {
     val context = LocalContext.current
     remember(context) { StickerTypography.initialize(context); true }
-    val root = File(context.filesDir, "packs")
-    val file = coverFile(pack, root)
-    val bitmap by produceState<android.graphics.Bitmap?>(null, file, pack.contentVersion, coverResource) {
-        value = withContext(Dispatchers.IO) { if (coverResource != null) BitmapFactory.decodeResource(context.resources, coverResource) else file?.let { runCatching { BitmapFactory.decodeFile(it.path, BitmapFactory.Options().apply { inSampleSize = 2 }) }.getOrNull() } }
-    }
-    val ink = Color(0xFF211B21)
-    val tint = remember(bitmap) {
-        bitmap?.let { image ->
-            var r = 0L; var g = 0L; var b = 0L; var n = 0
-            for (y in 0 until image.height step 8) for (x in 0 until image.width step 8) {
-                val pixel = image.getPixel(x,y)
-                if (android.graphics.Color.alpha(pixel) > 128) { r += android.graphics.Color.red(pixel); g += android.graphics.Color.green(pixel); b += android.graphics.Color.blue(pixel); n++ }
-            }
-            if (n > 0) {
-                val average = Color(android.graphics.Color.rgb((r/n).toInt(),(g/n).toInt(),(b/n).toInt()))
-                val paper = Color(0xFFF4E4D2)
-                var tint = lerp(average, paper, .45f)
-                while ((tint.luminance() + .05f) / (ink.luminance() + .05f) < 4.5f) {
-                    tint = lerp(tint, paper, .10f)
+    val artwork by produceState<CoverArtwork?>(null, context, pack.id, pack.contentVersion, coverResource) {
+        val bitmap = withContext(Dispatchers.IO) {
+            if (coverResource != null) {
+                BitmapFactory.decodeResource(context.resources, coverResource)
+            } else {
+                coverFile(pack, File(context.filesDir, "packs"))?.let {
+                    BitmapFactory.decodeFile(it.path, BitmapFactory.Options().apply { inSampleSize = 2 })
                 }
-                tint
-            } else Color(0xFFE5D6C8)
-        } ?: Color(0xFFE5D6C8)
+            }
+        }
+        value = withContext(Dispatchers.Default) {
+            bitmap?.let { CoverArtwork(it.asImageBitmap(), coverTint(it)) }
+        }
     }
+    val ink = PackCardInk
+    val tint = artwork?.tint ?: PackCardDefault
     val date = remember(pack.createdAt) { SimpleDateFormat("MMM yyyy", Locale.ENGLISH).format(Date(pack.createdAt)).uppercase(Locale.ENGLISH) }
     val unique = pack.displayId.ifBlank { pack.id.filter { it.isLetterOrDigit() }.takeLast(5).uppercase(Locale.ENGLISH) }
     BoxWithConstraints(modifier.fillMaxWidth().background(tint).then(if (onClick != null) Modifier.clickable(onClickLabel = "Open ${pack.name}", onClick = onClick) else Modifier)) {
@@ -111,7 +135,7 @@ fun PackCollectionCard(pack: StickerPack, modifier: Modifier = Modifier, onClick
         val titleSize = if (maxWidth >= 240.dp) 42.sp else 29.sp
         Column(Modifier.padding(8.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(3f/4f).background(tint.copy(alpha=.6f)).semantics { contentDescription = "${pack.name} thumbnail" }) {
-                bitmap?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                artwork?.let { Image(it.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
             Row(Modifier.fillMaxWidth().padding(top=10.dp), horizontalArrangement=Arrangement.SpaceBetween) {
                 Text("CHECKPOINT $date · #$unique", fontSize=8.sp, lineHeight=11.sp, color=ink, modifier=Modifier.weight(1f))
