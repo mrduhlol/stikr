@@ -136,7 +136,7 @@ internal fun StickerTextPanel(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 recentCaptions.forEach { caption ->
-                    NeoTextButton(caption, { onPickCaption(caption) })
+                    NeoTextButton(caption, { onPickCaption(caption) }, enabled = enabled)
                 }
             }
         }
@@ -145,23 +145,23 @@ internal fun StickerTextPanel(
         Spacer(Modifier.height(14.dp))
         TextStyleControls(layer.captionFont,layer.captionSize,layer.captionBold,layer.captionBackground,layer.captionTextColor?:layer.captionColor.fill,
             { change(layer.copy(captionFont=it)) },{ change(layer.copy(captionSize=it,captionX=layer.captionX?:.5f,captionY=layer.captionY?:.78f)) },
-            { change(layer.copy(captionBold=it)) },{ change(layer.copy(captionBackground=it)) },{ change(layer.copy(captionTextColor=it)) },8f..320f)
+            { change(layer.copy(captionBold=it)) },{ change(layer.copy(captionBackground=it)) },{ change(layer.copy(captionTextColor=it)) },8f..320f, enabled = enabled)
         Spacer(Modifier.height(16.dp))
         listOf("Italic" to layer.captionItalic,"Underline" to layer.captionUnderline,"Strikethrough" to layer.captionStrike).forEachIndexed { index, item ->
             Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                 Text(item.first,Modifier.weight(1f),color=palette.ink)
-                NeoSwitch(item.second,{ checked -> change(when(index){0->layer.copy(captionItalic=checked);1->layer.copy(captionUnderline=checked);else->layer.copy(captionStrike=checked)}) },contentDescription=item.first+" text")
+                NeoSwitch(item.second,{ checked -> change(when(index){0->layer.copy(captionItalic=checked);1->layer.copy(captionUnderline=checked);else->layer.copy(captionStrike=checked)}) },enabled=enabled,contentDescription=item.first+" text")
             }
         }
-        CustomTextColor("Custom text colour",layer.captionTextColor?:layer.captionColor.fill) { change(layer.copy(captionTextColor=it)) }
-        CustomTextColor("Custom background colour",layer.captionBackground) { change(layer.copy(captionBackground=it)) }
+        CustomTextColor("Custom text colour",layer.captionTextColor?:layer.captionColor.fill,enabled) { change(layer.copy(captionTextColor=it)) }
+        CustomTextColor("Custom background colour",layer.captionBackground,enabled) { change(layer.copy(captionBackground=it)) }
         Spacer(Modifier.height(16.dp))
         Text("Alignment",color=palette.muted)
-        NeoSegmented(listOf("Left","Centre","Right"),listOf("left","center","right").indexOf(layer.captionAlign).coerceAtLeast(0),{ change(layer.copy(captionAlign=listOf("left","center","right")[it])) })
+        NeoSegmented(listOf("Left","Centre","Right"),listOf("left","center","right").indexOf(layer.captionAlign).coerceAtLeast(0),{ change(layer.copy(captionAlign=listOf("left","center","right")[it])) },enabled=enabled)
         Spacer(Modifier.height(16.dp))
         val angle = ((layer.captionRotation + 180f) % 360f + 360f) % 360f - 180f
         Text("Rotation · ${angle.roundToInt()}°",color=palette.ink)
-        NeoSlider(angle,{change(layer.copy(captionRotation=it))},-180f..180f,"Text rotation")
+        NeoSlider(angle,{change(layer.copy(captionRotation=it))},-180f..180f,"Text rotation",enabled=enabled)
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             NeoOutlinedButton("Re-centre",{change(layer.copy(captionX=.5f,captionY=.5f))},modifier=Modifier.weight(1f).fillMaxHeight(),enabled=enabled,contentPadding=compactPadding)
             NeoOutlinedButton("Reset rotation",{change(layer.copy(captionRotation=0f))},modifier=Modifier.weight(1f).fillMaxHeight(),enabled=enabled,contentPadding=compactPadding)
@@ -196,7 +196,7 @@ internal fun StickerTextPanel(
 }
 
 @Composable
-private fun CustomTextColor(label:String, color:Int, onColor:(Int)->Unit) {
+private fun CustomTextColor(label:String, color:Int, enabled: Boolean, onColor:(Int)->Unit) {
     var value by remember(color) { mutableStateOf("#"+String.format("%06X", color and 0xFFFFFF)) }
-    NeoTextField(value,{ text -> value=text.take(7); if(text.matches(Regex("#[0-9a-fA-F]{6}"))) onColor(android.graphics.Color.parseColor(text)) },label=label,placeholder="#RRGGBB")
+    NeoTextField(value,{ text -> value=text.take(7); if(text.matches(Regex("#[0-9a-fA-F]{6}"))) onColor(android.graphics.Color.parseColor(text)) },label=label,placeholder="#RRGGBB",enabled=enabled)
 }
