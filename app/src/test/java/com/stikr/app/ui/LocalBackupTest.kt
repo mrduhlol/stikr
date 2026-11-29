@@ -1,12 +1,15 @@
 package com.stikr.app.ui
 
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
 import android.os.Looper
+import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import com.stikr.app.data.PackRepository
 import java.io.File
 import java.time.Duration
+import java.util.zip.ZipInputStream
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
@@ -65,6 +68,26 @@ class LocalBackupTest {
         val keep = target.createPack("Keep")
         assertEquals(0, target.importBackup(archive))
         assertEquals(keep.id, target.listPacks().single().id)
+    }
+
+    @Test fun sharedPackIsReadableThroughFileProvider() {
+        val repo = PackRepository(root)
+        val pack = repo.createPack("Share these")
+        repo.addSticker(pack.id, byteArrayOf(1, 2, 3), "share.webp")
+        val vm = MainViewModel(app)
+        var shared: Intent? = null
+
+        vm.sharePack(pack.id) { shared = it }
+        await { shared != null || vm.message.value != null }
+
+        val intent = requireNotNull(shared) { vm.message.value.orEmpty() }
+        assertEquals(Intent.ACTION_SEND, intent.action)
+        assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        val uri = requireNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+        val input = requireNotNull(app.contentResolver.openInputStream(uri))
+        ZipInputStream(input).use { archive ->
+            assertNotNull(archive.nextEntry)
+        }
     }
 
     private fun await(condition: () -> Boolean) {
