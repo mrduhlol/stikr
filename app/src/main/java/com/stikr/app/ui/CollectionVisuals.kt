@@ -22,18 +22,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import com.stikr.app.ui.neo.neoGlass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -54,7 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.stikr.app.data.StickerPack
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
@@ -63,10 +62,14 @@ import kotlin.math.*
 
 /** The collection's ambient surface also works behind dialogs and the pack screen. */
 fun Modifier.collectionBackground(): Modifier = background(
-    Brush.linearGradient(listOf(Color(0xFF141715), Color(0xFF0C0E0D), Color(0xFF12140F))),
+    Brush.linearGradient(listOf(Color(0xFF18251F), Color(0xFF0C1210), Color(0xFF101614))),
 ).drawWithCache {
-    val forest = Brush.radialGradient(listOf(Color(0x33374032), Color.Transparent), Offset(size.width * .5f, 0f), size.height * .72f)
-    onDrawBehind { drawRect(forest) }
+    val reflection = Brush.radialGradient(
+        listOf(Color(0x664A7061), Color.Transparent),
+        Offset(size.width * .9f, 0f),
+        (size.width * 1.05f).coerceAtLeast(1f),
+    )
+    onDrawBehind { drawRect(reflection) }
 }
 
 private fun coverFile(pack: StickerPack, root: File): File? =
@@ -197,27 +200,45 @@ fun SlideExport(
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
     val view = LocalView.current
-    var dragging by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var focused by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
-    val phase = if (dragging && !reducedMotion) {
-        val waves = rememberInfiniteTransition(label="slider water")
-        val value by waves.animateFloat(0f, (PI*2).toFloat(), infiniteRepeatable(tween(1600,easing=LinearEasing)),label="refraction")
-        value
-    } else 0f
     var width by remember { mutableFloatStateOf(0f) }
     var position by remember { mutableFloatStateOf(0f) }
+    var returnJob by remember { mutableStateOf<Job?>(null) }
     val knob = with(LocalDensity.current) { 52.dp.toPx() }
-    val inset = with(LocalDensity.current) { 5.dp.toPx() }
-    val travel = (width-knob-inset*2).coerceAtLeast(0f)
+    val inset = with(LocalDensity.current) { 6.dp.toPx() }
+    val travel = (width - knob - inset * 2).coerceAtLeast(0f)
     val active = enabled && !busy
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val latestConfirm by rememberUpdatedState(onConfirm)
-    LaunchedEffect(active) { if (!active) { position=0f; dragging=false } }
+    fun reset(animate: Boolean) {
+        returnJob?.cancel()
+        if (!animate || reducedMotion || position <= 0f) {
+            position = 0f
+            return
+        }
+        returnJob = scope.launch {
+            Animatable(position).animateTo(
+                0f,
+                spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+            ) { position = value }
+        }
+    }
+    LaunchedEffect(active, travel, rtl) {
+        reset(animate = false)
+    }
+
     val shape = RoundedCornerShape(32.dp)
-    val labelColor = Color(0xFFE1EBCD)
-    Box(modifier.fillMaxWidth().heightIn(min=64.dp).clip(shape).background(Color(0xFF232B20))
-        .then(if (focused && active) Modifier.border(2.dp, labelColor, shape) else Modifier)
+    val labelColor = Color(0xFFF0F6DD)
+    val thumbColor = if (active) Color(0xFFDEEDA2) else Color(0xFF646C5B)
+    val progress = { if (travel > 0f) (position / travel).coerceIn(0f, 1f) else 0f }
+    Box(modifier.fillMaxWidth().heightIn(min = 64.dp).neoGlass(
+        tint = Color(0xFF24342A),
+        shape = shape,
+        enabled = active || busy,
+        focusColor = if (focused && active) labelColor else Color.Unspecified,
+    )
         .onSizeChanged { width=it.width.toFloat() }
         .onFocusChanged { focused = it.isFocused }
         .onKeyEvent { event ->
@@ -232,77 +253,99 @@ fun SlideExport(
             if(!active) disabled()
             customActions = if(active) listOf(CustomAccessibilityAction("Confirm add to WhatsApp") { latestConfirm(); true }) else emptyList()
         }.pointerInput(active,travel,rtl) {
-            if(active) detectHorizontalDragGestures(
-                onDragStart={ position=0f; tick=0; dragging=true; com.stikr.app.audio.AppSounds.slide() },
-                onHorizontalDrag={ change, amount ->
+            if (active) detectHorizontalDragGestures(
+                onDragStart = {
+                    returnJob?.cancel()
+                    position = 0f
+                    tick = 0
+                    com.stikr.app.audio.AppSounds.slide()
+                },
+                onHorizontalDrag = { change, amount ->
                     change.consume()
                     position = (position + if (rtl) -amount else amount).coerceIn(0f, travel)
-                    val next = if(travel>0) (position/travel*6).toInt() else 0
-                    if(next!=tick) { tick=next; view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) }
+                    val next = (progress() * 6).toInt()
+                    if (next != tick) {
+                        tick = next
+                        view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    }
                 },
-                onDragCancel={ position=0f; dragging=false },
-                onDragEnd={ val confirmed=slideConfirmed(position,travel); position=0f; dragging=false; if(confirmed) latestConfirm() },
+                onDragCancel = { reset(animate = true) },
+                onDragEnd = {
+                    val confirmed = slideConfirmed(position, travel)
+                    reset(animate = !confirmed)
+                    if (confirmed) latestConfirm()
+                },
             )
-        }, contentAlignment=Alignment.Center) {
-        // Pure drawing beneath the content: never adds a second input or semantics layer.
+        }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize().graphicsLayer { scaleX = if (rtl) -1f else 1f }) {
-            if (active && position > 0f && travel > 0f) {
-                val progress = (position / travel).coerceIn(0f, 1f)
-                val front = (inset + position + knob * .55f).coerceAtMost(size.width)
-                val amplitude = if (reducedMotion) 0f else 12.dp.toPx() * sin(progress * PI).toFloat()
+            val fraction = progress()
+            val radius = knob / 2
+            val center = Offset(inset + radius + position.coerceIn(0f, travel), size.height / 2)
+            val stretch = if (reducedMotion) 0f else 12.dp.toPx() * sin(fraction * PI).toFloat()
+            val radiusX = radius + stretch
+            val radiusY = radius - stretch * .24f
+            val front = center.x + radiusX
+            val fill = if (active && fraction > 0f) {
+                Brush.horizontalGradient(
+                    listOf(Color(0xFF526F32), thumbColor),
+                    startX = (center.x - radiusX).coerceAtLeast(0f),
+                    endX = front,
+                )
+            } else SolidColor(thumbColor)
+            if (active && fraction > 0f) {
+                val neck = (center.x - radius * .9f).coerceAtLeast(0f)
+                val top = center.y - radiusY
+                val bottom = center.y + radiusY
                 val liquid = Path().apply {
                     moveTo(0f, 0f)
-                    lineTo(front, 0f)
-                    cubicTo(front - amplitude, size.height * .22f,
-                        front + amplitude, size.height * .34f, front + amplitude * .4f, size.height * .5f)
-                    cubicTo(front - amplitude, size.height * .67f,
-                        front + amplitude, size.height * .85f, front, size.height)
+                    lineTo(neck, 0f)
+                    cubicTo(center.x, 0f, center.x, top, center.x + radiusX * .35f, top)
+                    cubicTo(front, top, front, center.y, front, center.y)
+                    cubicTo(front, bottom, center.x + radiusX * .35f, bottom, center.x, bottom)
+                    cubicTo(center.x - radius * .4f, bottom, neck, size.height, neck, size.height)
                     lineTo(0f, size.height)
                     close()
                 }
-                drawPath(liquid, Brush.horizontalGradient(listOf(Color(0xFF3D5137), Color(0xFF87B2A3))))
-                if (!reducedMotion) {
-                    repeat(3) { line ->
-                        val wave = Path()
-                        repeat(36) { index ->
-                            val x = front * index / 35f
-                            val y = size.height * (.22f + line*.26f) + sin(x*.036f-phase+line)*4.dp.toPx()
-                            if(index==0) wave.moveTo(x,y) else wave.lineTo(x,y)
-                        }
-                        drawPath(wave,Color(0xFFCCECD9).copy(alpha=.18f),style=Stroke(1.dp.toPx()))
-                    }
-                    repeat(3) { index ->
-                        val radius = (2f + index) * density * sin(progress * PI).toFloat()
-                        drawCircle(Color(0xFFA9BD83).copy(alpha = .18f + progress * .16f),
-                            radius, Offset(front + (12f + index * 9f) * density,
-                                size.height * (.25f + index * .24f)))
-                    }
+                drawPath(liquid, fill, alpha = (fraction * 8f).coerceAtMost(1f))
+            }
+            drawOval(
+                fill,
+                topLeft = Offset(center.x - radiusX, center.y - radiusY),
+                size = Size(radiusX * 2, radiusY * 2),
+            )
+            if (active) {
+                val glint = Path().apply {
+                    moveTo(center.x - radiusX * .6f, center.y - radiusY * .56f)
+                    cubicTo(
+                        center.x - radiusX * .38f, center.y - radiusY * .82f,
+                        center.x, center.y - radiusY * .89f,
+                        center.x + radiusX * .25f, center.y - radiusY * .77f,
+                    )
                 }
+                drawPath(glint, Color.White.copy(alpha = .5f), style = Stroke(1.25.dp.toPx(), cap = StrokeCap.Round))
             }
         }
-        val progress = if (travel>0) (position/travel).coerceIn(0f,1f) else 0f
-        val front = if(position>0) (inset+position+knob*.55f).coerceAtMost(width) else 0f
-        Box(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment=Alignment.Center) {
-            val label = if (busy) "Preparing pack…" else "Slide to add to WhatsApp"
-            for (submerged in listOf(false, true)) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = labelColor.copy(alpha = if (submerged) .4f else if (active || busy) 1f else .65f),
-                    modifier = Modifier.fillMaxWidth().drawWithContent {
-                        val edge = if (rtl) size.width - front else front
-                        val left = if (submerged == rtl) edge else 0f
-                        val right = if (submerged == rtl) size.width else edge
-                        clipRect(left = left, right = right) { this@drawWithContent.drawContent() }
-                    }.blur(if (submerged && !reducedMotion) .5.dp else 0.dp)
-                        .padding(horizontal = 60.dp, vertical = 12.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-            }
-        }
-        WhatsAppMark(Modifier.align(Alignment.CenterEnd).padding(end=17.dp).size(24.dp))
-        Box(Modifier.align(Alignment.CenterStart).offset { IntOffset((inset+position).roundToInt(),0) }.size(52.dp).graphicsLayer { scaleX=1f+.18f*progress; scaleY=scaleX }.background(if(active) Color(0xFFBCC99B) else Color(0xFF646C5B),RoundedCornerShape(26.dp)),contentAlignment=Alignment.Center) {
-            Icon(Icons.AutoMirrored.Filled.ArrowForward,null,tint=Color(0xFF263113))
+        Text(
+            if (busy) "Preparing pack…" else "Slide to add to WhatsApp",
+            style = MaterialTheme.typography.labelLarge,
+            color = labelColor.copy(alpha = if (active || busy) 1f else .65f),
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
+                .graphicsLayer { alpha = (1f - progress() * 3f).coerceAtLeast(0f) }
+                .padding(horizontal = 62.dp, vertical = 12.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        WhatsAppMark(
+            Modifier.align(Alignment.CenterEnd)
+                .graphicsLayer { alpha = (1f - progress() * .92f).coerceIn(0f, 1f) }
+                .padding(end = 17.dp).size(24.dp),
+        )
+        Box(
+            Modifier.align(Alignment.CenterStart)
+                .offset { IntOffset((inset + position.coerceIn(0f, travel)).roundToInt(), 0) }
+                .size(52.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Color(0xFF263113))
         }
     }
 }

@@ -1,9 +1,10 @@
 package com.stikr.app.ui.neo
 
+import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -51,6 +52,7 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -59,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -67,8 +70,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,6 +93,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.stikr.app.R
 import com.stikr.app.ui.theme.Anton
 import com.stikr.app.ui.theme.LocalNeoPalette
@@ -137,6 +143,10 @@ fun NeoCard(
     }
     Column(
         modifier = modifier
+            .then(if (press == null) Modifier else Modifier.graphicsLayer {
+                scaleX = 1f - press.value * .02f
+                scaleY = scaleX
+            })
             .neoFrame(
                 fill = fill,
                 borderColor = if (focused) palette.contentFor(fill) else palette.edgeFor(fill),
@@ -153,11 +163,36 @@ fun NeoCard(
     )
 }
 
-/**
- * The action button: flat fill, thick border, and it presses *into* its
- * shadow. Primary actions default to cherry. Disabled buttons lose their
- * shadow and go flat grey, so "can't press" reads before reading the label.
- */
+/** A translucent tint with a brighter top edge, drawn without a backdrop dependency. */
+internal fun Modifier.neoGlass(
+    tint: Color,
+    shape: Shape,
+    enabled: Boolean = true,
+    focusColor: Color = Color.Unspecified,
+    opacity: Float = 1f,
+): Modifier {
+    val bright = tint.luminance() > .45f
+    val top = lerp(tint, Color.White, if (enabled) .12f else .04f)
+    val base = lerp(tint, Color.Black, if (bright) .10f else .17f)
+    val body = Brush.verticalGradient(
+        0f to top.copy(alpha = .96f * opacity),
+        .48f to tint.copy(alpha = .92f * opacity),
+        1f to base.copy(alpha = .85f * opacity),
+    )
+    val rim = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = if (enabled) .32f else .18f),
+        .45f to Color.White.copy(alpha = if (enabled) .15f else .07f),
+        1f to top.copy(alpha = if (enabled) .45f else .32f),
+    )
+    return clip(shape)
+        .background(body, shape)
+        .then(
+            if (focusColor == Color.Unspecified) Modifier.border(1.dp, rim, shape)
+            else Modifier.border(2.dp, focusColor, shape),
+        )
+}
+
+/** A tinted glass action with press, disabled, and keyboard-focus states. */
 @Composable
 fun NeoButton(
     text: String,
@@ -167,7 +202,7 @@ fun NeoButton(
     contentColor: Color = Color.Unspecified,
     enabled: Boolean = true,
     shadow: Dp = NeoDimens.shadow,
-    shape: Shape = NeoShapes.control,
+    shape: Shape = NeoShapes.action,
     contentPadding: PaddingValues = ButtonPadding,
     icon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
@@ -189,22 +224,9 @@ fun NeoButton(
     Row(
         modifier = modifier
             .heightIn(min = 52.dp)
-            .neoFrame(
-                fill = face,
-                borderColor = when {
-                    focused -> label
-                    enabled -> palette.edgeFor(fill)
-                    else -> palette.ink.copy(alpha = 0.35f)
-                },
-                shadowColor = palette.shadow,
-                shape = shape,
-                borderWidth = if (focused) 2.dp else NeoDimens.border,
-                shadowOffset = if (enabled) shadow else 0.dp,
-                press = press,
-            )
-            .graphicsLayer { scaleX = 1f - press.value * .02f; scaleY = scaleX }
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(face, if (fill == palette.cherry) Color(0xFF232B20) else face)))
+            .graphicsLayer { scaleX = 1f - press.value * .025f; scaleY = 1f - press.value * .065f }
+            .shadow(if (enabled) shadow else 0.dp, shape, clip = false)
+            .neoGlass(face, shape, enabled, if (focused) label else Color.Unspecified)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -291,7 +313,7 @@ fun NeoTextButton(
     }
 }
 
-/** A square framed icon button — back, rename, delete. Always 48dp. */
+/** A glass icon action with the existing minimum touch target. */
 @Composable
 fun NeoIconButton(
     onClick: () -> Unit,
@@ -302,7 +324,7 @@ fun NeoIconButton(
     tint: Color = Color.Unspecified,
     size: Dp = NeoDimens.touch,
     iconSize: Dp = 22.dp,
-    shape: Shape = NeoShapes.control,
+    shape: Shape = RoundedCornerShape(50),
     shadow: Dp = NeoDimens.shadowSmall,
     enabled: Boolean = true,
     haptic: NeoHaptic = NeoHaptic.Tap,
@@ -317,15 +339,9 @@ fun NeoIconButton(
     Box(
         modifier = modifier
             .size(size)
-            .neoFrame(
-                fill = fill,
-                borderColor = if (focused) iconTint else palette.edgeFor(fill),
-                shadowColor = palette.shadow,
-                shape = shape,
-                borderWidth = if (focused) 2.dp else NeoDimens.border,
-                shadowOffset = shadow,
-                press = press,
-            )
+            .graphicsLayer { scaleX = 1f - press.value * .08f; scaleY = scaleX }
+            .shadow(if (enabled) shadow else 0.dp, shape, clip = false)
+            .neoGlass(fill, shape, enabled, if (focused) iconTint else Color.Unspecified)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -447,7 +463,7 @@ fun NeoSwatch(
     val haptics = rememberHaptics()
     val sink = animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = tween(NeoMotion.release),
+        animationSpec = NeoMotion.rebound,
         label = "neo-swatch",
     )
     Column(
@@ -464,6 +480,7 @@ fun NeoSwatch(
             modifier = Modifier
                 .padding(top = 2.dp)
                 .size(40.dp)
+                .graphicsLayer { scaleX = .88f + sink.value * .12f; scaleY = scaleX }
                 .neoFrame(
                     fill = fill,
                     borderColor = palette.edgeFor(palette.card),
@@ -721,10 +738,7 @@ fun NeoWordmark(modifier: Modifier = Modifier, trailing: (@Composable RowScope.(
 /** How loud a dialog is: neutral (butter band) or destructive (cherry band). */
 enum class NeoTone { Neutral, Danger }
 
-/**
- * A dialog dressed like everything else: framed card with a deep shadow, a
- * mono kicker band across the top, Anton title, actions in a rigid row.
- */
+/** A translucent surface with a shaded fallback for older Android versions. */
 @Composable
 fun NeoDialog(
     onDismiss: () -> Unit,
@@ -737,10 +751,13 @@ fun NeoDialog(
 ) {
     val palette = Neo.palette
     val band = if (tone == NeoTone.Danger) palette.cherry else palette.butter
+    val shape = NeoShapes.dialog
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(.22f) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -751,15 +768,12 @@ fun NeoDialog(
                 modifier = modifier
                     .widthIn(max = 480.dp)
                     .fillMaxWidth()
-                    .neoFrame(
-                        fill = palette.card,
-                        borderColor = palette.edgeFor(palette.card),
-                        shadowColor = palette.shadow,
-                        shape = RoundedCornerShape(22.dp),
-                        shadowOffset = NeoDimens.shadowLarge,
-                        clipContent = true,
+                    .shadow(14.dp, shape, clip = false)
+                    .neoGlass(
+                        palette.card,
+                        shape,
+                        opacity = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) .78f else .95f,
                     )
-                    .background(Brush.linearGradient(listOf(palette.card, palette.creamDim)))
                     .verticalScroll(rememberScrollState()),
             ) {
                 if (!kicker.isNullOrBlank()) {

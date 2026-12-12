@@ -398,8 +398,29 @@ private fun OutlineCard(state: EditorState, onStyle: (StickerRenderer.Style) -> 
         modifier = Modifier.fillMaxWidth(),
         padding = PaddingValues(18.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             NeoStepLabel(2, "Outline", modifier = Modifier.weight(1f))
+            NeoOutlinedButton(
+                text = "Reset",
+                onClick = {
+                    onStyle(state.style.copy(
+                        outline = 0,
+                        outlineColor = StickerRenderer.OutlineColor.WHITE,
+                        roundedCorners = false,
+                    ))
+                },
+                enabled = enabled && (
+                    state.style.outline != 0 ||
+                        state.style.outlineColor != StickerRenderer.OutlineColor.WHITE ||
+                        state.style.roundedCorners
+                    ),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "${state.style.outline}".padStart(2, '0'),
                 style = MaterialTheme.typography.headlineMedium,

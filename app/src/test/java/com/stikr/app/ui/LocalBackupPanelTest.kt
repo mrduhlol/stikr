@@ -19,7 +19,8 @@ class LocalBackupPanelTest : ScreenRenderHarness() {
             HomeScreen(emptyList(), {}, {}, {}, { _, _, _, _ -> }, {}, onBackup = { opened = true })
         } }
         compose.onNodeWithContentDescription("Account and backup").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Local backup").performClick()
+        compose.onNodeWithContentDescription("Studio options").performClick()
+        compose.onNodeWithText("Local backup").performClick()
         assertTrue(opened)
     }
 
@@ -38,8 +39,12 @@ class LocalBackupPanelTest : ScreenRenderHarness() {
     }
 
     @Test fun busyPanelDisablesFileOperations() {
-        compose.setContent { StikrTheme { LocalBackupPanel(true, {}, {}, {}) } }
+        var closed = false
+        compose.setContent { StikrTheme { LocalBackupPanel(true, {}, {}, { closed = true }) } }
+        compose.onNodeWithText("Backup transfer in progress", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Save backup file").assertIsNotEnabled()
         compose.onNodeWithText("Restore from file").assertIsNotEnabled()
+        compose.onNodeWithText("Close").performClick()
+        assertTrue(closed)
     }
 }

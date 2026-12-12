@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -30,16 +33,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import com.stikr.app.data.StickerPack
 import java.io.File
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stikr.app.data.PackRepository
+import com.stikr.app.data.HomeLibraryPrefs
 import com.stikr.app.ui.neo.Neo
 import com.stikr.app.ui.neo.NeoSnackbar
 import com.stikr.app.ui.theme.NeoMotion
@@ -47,6 +54,7 @@ import com.stikr.app.ui.theme.AppearanceMode
 
 private enum class Screen { HOME, PACK, EDITOR, THUMBNAIL, SETTINGS, PRIVACY }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun StikrApp(
     viewModel: MainViewModel = viewModel(),
@@ -54,6 +62,12 @@ fun StikrApp(
     onAppearanceChange: (AppearanceMode) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val libraryPrefs = remember(context) { HomeLibraryPrefs(context) }
+    var pinnedPackId by remember(libraryPrefs) { mutableStateOf(libraryPrefs.pinnedPackId) }
+    var recentPackId by remember(libraryPrefs) { mutableStateOf(libraryPrefs.lastOpenedPackId) }
+    val homeGridState = rememberLazyGridState()
+    val homeUiState = rememberSaveableStateHolder()
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     var pendingExportId by rememberSaveable { mutableStateOf<String?>(null) }
     var celebration by remember { mutableStateOf<StickerPack?>(null) }
     var thumbnailSaving by remember { mutableStateOf(false) }
@@ -124,8 +138,17 @@ fun StikrApp(
     }
 
     fun openPack(id: String) {
+        recentPackId = id
+        libraryPrefs.lastOpenedPackId = id
         packId = id
         screen = Screen.PACK.name
+    }
+
+    fun sharePack(id: String) {
+        viewModel.sharePack(id) { intent ->
+            try { context.startActivity(Intent.createChooser(intent, "Share sticker pack")) }
+            catch (_: ActivityNotFoundException) { viewModel.notify("No sharing apps are available") }
+        }
     }
 
     fun openEditor(id: String) {
@@ -234,21 +257,28 @@ fun StikrApp(
                 },
             )
 
-            else -> AnimatedContent(
+            else -> SharedTransitionLayout {
+              AnimatedContent(
                 targetState = screen,
                 transitionSpec = {
-                    // Short, hard slides: deeper screens come in from the right.
+                    val homeToPack = initialState == Screen.HOME.name && targetState == Screen.PACK.name
+                    val packToHome = initialState == Screen.PACK.name && targetState == Screen.HOME.name
                     val forward = Screen.valueOf(targetState).ordinal > Screen.valueOf(initialState).ordinal
-                    val direction = if (forward) 1 else -1
-                    (
-                        slideInHorizontally(tween(NeoMotion.screen)) { width -> direction * width / 6 } +
-                            fadeIn(tween(NeoMotion.screen / 2))
-                        ) togetherWith fadeOut(tween(NeoMotion.screen / 2))
+                    val fade = fadeIn(tween(NeoMotion.screen / 2))
+                    val enter = if (homeToPack || packToHome) fade else {
+                        val sign = if (forward) direction else -direction
+                        slideInHorizontally(tween(NeoMotion.screen)) { width -> sign * width / 6 } + fade
+                    }
+                    enter togetherWith fadeOut(tween(NeoMotion.screen / 2))
                 },
                 label = "screen",
             ) { target ->
+                val visibility = this
+                val selectedCoverId = packId
+                val coverState = rememberSharedContentState("home-cover/$selectedCoverId")
+                val coverModifier = Modifier.sharedBounds(coverState, visibility)
                 when (target) {
-                    Screen.HOME.name -> HomeScreen(
+                    Screen.HOME.name -> homeUiState.SaveableStateProvider(Screen.HOME.name) { HomeScreen(
                         packs = packs,
                         onBackup = { showLocalBackup = true },
                         onImportPack = { openSharedPack.launch(arrayOf("application/zip", "application/octet-stream", "application/x-stikr-pack")) },
@@ -262,7 +292,17 @@ fun StikrApp(
                         },
                         onShowTour = viewModel::replayTour,
                         onSettings = { screen = Screen.SETTINGS.name },
-                    )
+                        gridState = homeGridState,
+                        pinnedPackId = pinnedPackId,
+                        recentPackId = recentPackId,
+                        onPinPack = { id ->
+                            pinnedPackId = id.takeUnless { it == pinnedPackId }
+                            libraryPrefs.pinnedPackId = pinnedPackId
+                        },
+                        onRenamePack = viewModel::renamePack,
+                        onSharePack = ::sharePack,
+                        packCoverModifier = { id -> if (id == selectedCoverId) coverModifier else Modifier },
+                    ) }
 
                     Screen.PACK.name -> {
                         val pack = packs.firstOrNull { it.id == packId }
@@ -283,7 +323,19 @@ fun StikrApp(
                                         screen = Screen.EDITOR.name
                                     }
                                 },
-                                onDelete = { viewModel.deletePack(pack.id) { screen = Screen.HOME.name } },
+                                onDelete = {
+                                    viewModel.deletePack(pack.id) {
+                                        if (pinnedPackId == pack.id) {
+                                            pinnedPackId = null
+                                            libraryPrefs.pinnedPackId = null
+                                        }
+                                        if (recentPackId == pack.id) {
+                                            recentPackId = null
+                                            libraryPrefs.lastOpenedPackId = null
+                                        }
+                                        screen = Screen.HOME.name
+                                    }
+                                },
                                 onAddSticker = { bulkEditing = false; openEditor(pack.id) },
                                 onImportPhotos = { viewModel.importPhotos(pack.id, it) },
                                 onEditSticker = { fileName ->
@@ -297,12 +349,8 @@ fun StikrApp(
                                 onDuplicateSticker = { file -> viewModel.duplicateSticker(pack.id, file) },
                                 onExport = { exportPack(pack.id) },
                                 exporting = exportingPackId == pack.id,
-                                onSharePack = {
-                                    viewModel.sharePack(pack.id) { intent ->
-                                        try { context.startActivity(Intent.createChooser(intent, "Share sticker pack")) }
-                                        catch (_: ActivityNotFoundException) { viewModel.notify("No sharing apps are available") }
-                                    }
-                                },
+                                onSharePack = { sharePack(pack.id) },
+                                coverModifier = coverModifier,
                             )
                         }
                     }
@@ -382,6 +430,7 @@ fun StikrApp(
                         }
                     }
                 }
+              }
             }
         }
 

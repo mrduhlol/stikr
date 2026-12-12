@@ -4,14 +4,19 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.stikr.app.ui.neo.NeoIconButton
 import com.stikr.app.ui.neo.NeoSwitch
@@ -34,11 +39,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +64,7 @@ import com.stikr.app.ui.neo.NeoProgressBar
 import com.stikr.app.ui.neo.NeoTextField
 import com.stikr.app.ui.neo.StickerHeadline
 import com.stikr.app.ui.theme.NeoDimens
+import kotlinx.coroutines.launch
 
 /**
  * The batch flow on screen: progress while photos are turned into stickers,
@@ -123,8 +132,18 @@ private fun ProcessingScreen(state: BatchState, onCancel: () -> Unit) {
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    Text(
+                        text = "${state.processed} of ${state.total}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = palette.ink,
+                    )
+                    Text(
+                        text = if (state.removeBackground) "Cutting out the subject…" else "Making stickers…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.muted,
+                    )
                     NeoProgressBar(
                         progress = if (state.total > 0) {
                             (state.processed.toFloat() / state.total).coerceIn(0f, 1f)
@@ -133,18 +152,18 @@ private fun ProcessingScreen(state: BatchState, onCancel: () -> Unit) {
                         },
                         contentDescription = "${state.processed} of ${state.total} photos processed",
                     )
-                    Spacer(Modifier.height(20.dp))
-                    Text(
-                        text = "${state.processed} of ${state.total}",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = palette.ink,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = if (state.removeBackground) "Cutting out the subject…" else "Making stickers…",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.muted,
-                    )
+                    if (state.processed > 0) {
+                        val outcomes = buildList {
+                            add("${state.saved} made")
+                            if (state.fellBack > 0) add("${state.fellBack} kept as full photos")
+                            if (state.failed > 0) add("${state.failed} couldn't be made into stickers")
+                        }
+                        Text(
+                            text = outcomes.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.muted,
+                        )
+                    }
                 }
             }
         }
@@ -204,7 +223,8 @@ private fun DoneScreen(
 ) {
     val palette = Neo.palette
     val pager = rememberPagerState(pageCount = { state.created.size })
-    val currentPack = state.created.getOrNull(pager.currentPage)
+    val scope = rememberCoroutineScope()
+    val currentPack = state.created.getOrNull(pager.settledPage)
 
     BackHandler { onDone() }
 
@@ -218,7 +238,9 @@ private fun DoneScreen(
                     .padding(horizontal = NeoDimens.gutter, vertical = 14.dp),
             ) {
                 currentPack?.let { pack ->
-                    WhatsAppPackAction(pack.stickerCount, exportingPackId != null) { onExport(pack.id) }
+                    WhatsAppPackAction(pack.stickerCount, exportingPackId != null) {
+                        if (!pager.isScrollInProgress) onExport(pack.id)
+                    }
                     Spacer(Modifier.height(12.dp))
                 }
                 NeoButton(
@@ -238,9 +260,6 @@ private fun DoneScreen(
                 .padding(horizontal = NeoDimens.gutter),
         ) {
             Spacer(Modifier.height(26.dp))
-            // The kit sets every headline in caps (NeoSectionHeader, NeoEmptyState,
-            // NeoDialog all do), so consumers of these strings have to match them
-            // case-insensitively.
             Text(
                 text = when (state.created.size) {
                     0 -> "No stickers were made"
@@ -257,14 +276,34 @@ private fun DoneScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.muted,
                 )
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(12.dp))
                 if (state.created.size > 1) {
-                    Text(
-                        text = "Pack ${pager.currentPage + 1} of ${state.created.size} · Swipe to browse",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.muted,
-                        modifier = Modifier.padding(bottom = 12.dp),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "Pack ${pager.settledPage + 1} of ${state.created.size} · Swipe to browse",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.muted,
+                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        IconButton(
+                            onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                            enabled = pager.currentPage > 0 && !pager.isScrollInProgress,
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous pack")
+                        }
+                        IconButton(
+                            onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                            enabled = pager.currentPage < pager.pageCount - 1 && !pager.isScrollInProgress,
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next pack")
+                        }
+                    }
                 }
                 HorizontalPager(
                     state = pager,
@@ -275,6 +314,13 @@ private fun DoneScreen(
                 ) { page ->
                     BatchPackPage(state.created[page], onOpenPack, onEditSticker, onShareSticker, onDeleteSticker)
                 }
+            } else if (state.failed > 0) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "These photos couldn't be made into stickers. Return to your collection to try again.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.muted,
+                )
             }
         }
     }
@@ -300,15 +346,30 @@ private fun BatchPackPage(
     ) {
         PackCollectionCard(
             pack,
-            Modifier.align(Alignment.CenterHorizontally).width(220.dp),
+            Modifier.align(Alignment.CenterHorizontally).width(200.dp),
             onClick = { onOpenPack(pack.id) },
         )
-        NeoIconButton(
-            onClick = { onOpenPack(pack.id) },
-            icon = Icons.Default.Edit,
-            contentDescription = "Edit pack ${pack.name}",
-            modifier = Modifier.align(Alignment.End),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Stickers", style = MaterialTheme.typography.titleMedium, color = palette.ink)
+                if (pack.stickers.isNotEmpty()) {
+                    Text(
+                        "Tap a sticker to edit or share it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.muted,
+                    )
+                }
+            }
+            NeoIconButton(
+                onClick = { onOpenPack(pack.id) },
+                icon = Icons.Default.Edit,
+                contentDescription = "Edit pack ${pack.name}",
+            )
+        }
         pack.stickers.chunked(3).forEachIndexed { row, names ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 names.forEachIndexed { column, name ->
@@ -361,14 +422,14 @@ private fun BatchPackPage(
     }
 }
 
-/** "28 of 100 photos became stickers · 3 kept as full photos instead · 2 couldn't be read". */
+/** Summarizes saved stickers, full-photo fallbacks, and failed conversions. */
 private fun summaryLine(state: BatchState): String {
     val fellBack = if (state.fellBack > 0) {
         " \u00B7 ${state.fellBack} kept as full photos instead"
     } else {
         ""
     }
-    val failed = if (state.failed > 0) " \u00B7 ${state.failed} couldn't be read" else ""
+    val failed = if (state.failed > 0) " \u00B7 ${state.failed} couldn't be made into stickers" else ""
     return "${state.saved} of ${state.total} photos became stickers$fellBack$failed"
 }
 

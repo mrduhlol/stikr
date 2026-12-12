@@ -72,8 +72,8 @@ fun Modifier.neoFrame(
 fun rememberPressProgress(interaction: InteractionSource, enabled: Boolean = true): State<Float> {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(interaction, enabled) {
+        progress.snapTo(0f)
         if (!enabled) {
-            progress.snapTo(0f)
             return@LaunchedEffect
         }
         var held = 0
@@ -87,10 +87,10 @@ fun rememberPressProgress(interaction: InteractionSource, enabled: Boolean = tru
                     held = (held - 1).coerceAtLeast(0)
                     if (held == 0) {
                         launch {
-                            if (progress.value < 1f) {
+                            if (event is PressInteraction.Release && progress.value < 1f) {
                                 progress.animateTo(1f, tween(NeoMotion.press, easing = LinearEasing))
                             }
-                            progress.animateTo(0f, tween(NeoMotion.release))
+                            progress.animateTo(0f, NeoMotion.rebound)
                         }
                     }
                 }

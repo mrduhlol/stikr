@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -105,16 +106,32 @@ internal fun StickerTextPanel(
         }
         if (style.extraCaptions.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
+            Text("Text layers", style = MaterialTheme.typography.labelLarge, color = palette.muted)
+            Spacer(Modifier.height(6.dp))
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = if (maxWidth >= 384.dp * LocalDensity.current.fontScale) 4 else 2
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     (0..style.extraCaptions.size).chunked(columns).forEach { indices ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             indices.forEach { index ->
+                                val caption = style.textLayer(index).caption.trim()
+                                val firstLine = caption.lineSequence().first()
+                                val visibleLength = Character.codePointCount(firstLine, 0, firstLine.length)
+                                val preview = when {
+                                    visibleLength > 16 -> {
+                                        val end = Character.offsetByCodePoints(firstLine, 0, 16)
+                                        firstLine.substring(0, end) + "…"
+                                    }
+                                    firstLine.isBlank() -> "Empty layer"
+                                    else -> firstLine
+                                }
                                 NeoButton(
-                                    text = "Text ${index + 1}",
+                                    text = preview,
                                     onClick = { onSelected(index) },
-                                    modifier = Modifier.weight(1f).fillMaxHeight().semantics { this.selected = index == selected },
+                                    modifier = Modifier.weight(1f).fillMaxHeight().semantics {
+                                        this.selected = index == selected
+                                        contentDescription = "Text layer ${index + 1}, $preview"
+                                    },
                                     fill = if (index == selected) palette.cherry else palette.card,
                                     enabled = enabled,
                                     contentPadding = compactPadding,
@@ -162,6 +179,23 @@ internal fun StickerTextPanel(
         val angle = ((layer.captionRotation + 180f) % 360f + 360f) % 360f - 180f
         Text("Rotation · ${angle.roundToInt()}°",color=palette.ink)
         NeoSlider(angle,{change(layer.copy(captionRotation=it))},-180f..180f,"Text rotation",enabled=enabled)
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoOutlinedButton(
+                "Turn left 90°",
+                { change(layer.copy(captionRotation = angle - 90f)) },
+                enabled = enabled && layer.caption.isNotBlank(),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                contentPadding = compactPadding,
+            )
+            NeoOutlinedButton(
+                "Turn right 90°",
+                { change(layer.copy(captionRotation = angle + 90f)) },
+                enabled = enabled && layer.caption.isNotBlank(),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                contentPadding = compactPadding,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             NeoOutlinedButton("Re-centre",{change(layer.copy(captionX=.5f,captionY=.5f))},modifier=Modifier.weight(1f).fillMaxHeight(),enabled=enabled,contentPadding=compactPadding)
             NeoOutlinedButton("Reset rotation",{change(layer.copy(captionRotation=0f))},modifier=Modifier.weight(1f).fillMaxHeight(),enabled=enabled,contentPadding=compactPadding)

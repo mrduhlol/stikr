@@ -8,6 +8,8 @@ colors:
   muted: "#B8BFB0"
   primary: "#303B29"
   on-primary: "#E1EBCD"
+  mint: "#A1E3DB"
+  rose: "#F3CDDA"
   violet: "#765384"
   olive: "#647342"
   card-default: "#E5D6C8"
@@ -26,7 +28,7 @@ typography:
 rounded:
   pack: "0dp"
   control: "15dp"
-  dialog: "23dp"
+  dialog: "30dp 16dp 30dp 30dp"
 spacing:
   gutter: "20dp"
   grid: "12dp"
@@ -43,6 +45,18 @@ Native Android Operate surface. The approved mockup replaces the older
 neo-brutalist print world. Preserve the approved black/lime S logo with its large folded corner and collectible
 card details. Reference: docs/mockups/pack-refresh-preview.html.
 
+## Stikr controls
+Give actions and dialogs a tighter top-right corner that echoes the folded S.
+Keep 48dp touch targets and use 52dp for primary actions. Use a quiet tinted
+rim for raised controls and reserve refractive glass for the Home backdrop.
+Use mint for secondary accents, rose for tertiary accents and lime for small
+details such as the folded Pinned label. Keep body text on opaque surfaces.
+
+Use 34/39sp and 30/34sp headings with tight tracking, and 15/20sp action labels.
+Compress controls over 60ms and return with a spring (damping ratio 0.72,
+stiffness 650). Honor Android animation duration scale. A cancelled touch
+returns directly to rest. Trigger tap feedback only on activation.
+
 ## Colors
 Near-black graphite with restrained forest and olive gradients across every screen.
 Controls use dark inset fills, quiet olive edges, cream text and native switches.
@@ -53,14 +67,13 @@ The WhatsApp slider has a subtle liquid front tied to drag progress, with reduce
 ## Typography
 Use Android sans for interface text. Headings are sentence case, semibold.
 Offer 12 offline fonts: Sans, Serif, Mono, Anton, Caveat, Pacifico, Oswald, Bebas Neue, Lobster, Playfair Display, Orbitron and Righteous.
-Movable sticker text spans 8–320 pixels, with pinch scaling and free two-finger rotation. Cover text reaches 400 pixels on the 1080 × 1440 output.
+Movable sticker text spans 8â€“320 pixels, with pinch scaling and free two-finger rotation. Cover text reaches 400 pixels on the 1080 Ã— 1440 output.
 Pack titles use large Oswald type with the author directly below.
 Creation controls have prominent labels and short secondary explanations.
 
 ## Layout
-Two pack columns. Creation actions precede Your packs. Single stickers have a
-horizontal row, then a thin divider, then normal packs. No bottom navigation,
-filters or column/settings control. The header has a 52dp approved S logo, a sound toggle and a folder entry for local backup export and restore. A round creation action appears only after
+Home uses jewel cases with a disc and an optional folded Pinned label. Preserve the sharp portrait card in pack detail and export. Single stickers have a
+horizontal row, then a thin divider, then normal packs. Keep library controls within Home. The header has a 52dp approved S logo, a sound toggle and a folder entry for local backup export and restore. A round creation action appears only after
 the creation row scrolls away. Pack detail owns the WhatsApp slider at bottom.
 
 ## Elevation & Depth

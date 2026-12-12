@@ -1,5 +1,6 @@
 package com.stikr.app.ui.theme
 
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
@@ -27,14 +28,17 @@ object NeoDimens {
 
 /** Shapes are allocated once here, never per recomposition. */
 object NeoShapes {
-    val card = RoundedCornerShape(14.dp)
-    val control = RoundedCornerShape(12.dp)
-    val tag = RoundedCornerShape(2.dp)
+    val card = RoundedCornerShape(20.dp)
+    val control = RoundedCornerShape(15.dp)
+    val action = RoundedCornerShape(26.dp, 12.dp, 26.dp, 26.dp)
+    val dialog = RoundedCornerShape(30.dp, 16.dp, 30.dp, 30.dp)
+    val tag = RoundedCornerShape(6.dp, 2.dp, 6.dp, 6.dp)
     val tile = RoundedCornerShape(14.dp)
 }
 
-/** Durations: short and snappy, brutalism doesn't ease around. */
+/** Brief compression followed by a lightly damped return. */
 object NeoMotion {
+    val rebound = spring<Float>(dampingRatio = .72f, stiffness = 650f)
     const val press = 60
     const val release = 110
     const val screen = 200

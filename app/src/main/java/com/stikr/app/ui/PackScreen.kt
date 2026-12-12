@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -39,14 +40,13 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,8 +73,8 @@ import com.stikr.app.ui.neo.NeoHaptic
 import com.stikr.app.ui.neo.NeoIconButton
 import com.stikr.app.ui.neo.NeoOutlinedButton
 import com.stikr.app.ui.neo.NeoProgressBar
-import com.stikr.app.ui.neo.NeoSectionHeader
 import com.stikr.app.ui.neo.NeoTone
+import com.stikr.app.ui.neo.neoGlass
 import com.stikr.app.ui.neo.neoFrame
 import com.stikr.app.ui.theme.NeoDimens
 import com.stikr.app.ui.theme.NeoShapes
@@ -98,6 +99,7 @@ fun PackScreen(
     onThumbnail: () -> Unit = {},
     onEditPack: () -> Unit = {},
     onSharePack: () -> Unit = {},
+    coverModifier: Modifier = Modifier,
 ) {
     val palette = Neo.palette
     val context = LocalContext.current
@@ -131,16 +133,16 @@ fun PackScreen(
         bottomBar = { ExportBar(count = count, exporting = exporting, onExport = onExport) },
     ) { insets ->
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Adaptive(minSize = 88.dp),
             modifier = Modifier.fillMaxSize().collectionBackground().padding(insets),
             contentPadding = PaddingValues(
                 start = NeoDimens.gutter,
-                end = NeoDimens.gutter + NeoDimens.shadowSmall,
-                top = 8.dp,
+                end = NeoDimens.gutter,
+                top = 4.dp,
                 bottom = 16.dp,
             ),
-            horizontalArrangement = Arrangement.spacedBy(NeoDimens.gapSmall + NeoDimens.shadowSmall),
-            verticalArrangement = Arrangement.spacedBy(NeoDimens.gapSmall + NeoDimens.shadowSmall),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "top", contentType = "top") {
                 TopBar(
@@ -152,13 +154,12 @@ fun PackScreen(
                     onAuthor = { showAuthor = true },
                     onEditPack = onEditPack,
                     onSharePack = { showShare = true },
+                    onCreateSticker = onAddSticker.takeUnless { full || importing },
                 )
             }
 
             item(span = { GridItemSpan(maxLineSpan) }, key = "thumbnail") {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    PackCollectionCard(pack, Modifier.width(260.dp), onClick = onThumbnail)
-                }
+                PackHeader(pack, dir, onThumbnail, coverModifier)
             }
 
             if (importing) {
@@ -186,11 +187,23 @@ fun PackScreen(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }, key = "header", contentType = "header") {
-                NeoSectionHeader(
-                    title = "Stickers",
-                    meta = "$count/${PackRepository.MAX_WHATSAPP_STICKERS}",
-                    modifier = Modifier.padding(top = 10.dp),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Stickers",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = palette.ink,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    Text(
+                        "$count of ${PackRepository.MAX_WHATSAPP_STICKERS}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.muted,
+                    )
+                }
             }
             itemsIndexed(pack.stickers, key = { _, name -> name }, contentType = { _, _ -> "sticker" }) { index, fileName ->
                 StickerTile(
@@ -308,24 +321,96 @@ fun PackScreen(
 }
 
 @Composable
+private fun PackHeader(
+    pack: StickerPack,
+    directory: File,
+    onThumbnail: () -> Unit,
+    coverModifier: Modifier,
+) {
+    val palette = Neo.palette
+    val artwork = (pack.thumbnailImage ?: pack.stickers.firstOrNull())?.let(directory::resolve)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                pack.name,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.8).sp,
+                color = palette.ink,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (pack.author.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "by ${pack.author}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        NeoCard(
+            modifier = Modifier.size(76.dp)
+                .semantics { contentDescription = "${pack.name} thumbnail" },
+            fill = palette.card,
+            shape = NeoShapes.tile,
+            shadow = 0.dp,
+            borderWidth = 1.dp,
+            padding = PaddingValues(6.dp),
+            onClick = onThumbnail,
+            onClickLabel = "Edit thumbnail",
+        ) {
+            Box(coverModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (artwork == null) {
+                    Icon(Icons.Default.Add, contentDescription = null, tint = palette.ink)
+                } else {
+                    key(pack.contentVersion) {
+                        StickerImage(artwork, contentDescription = null, modifier = Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TopBar(pack: StickerPack, onBack: () -> Unit, onRename: () -> Unit,
                     onDelete: () -> Unit, onThumbnail: () -> Unit, onAuthor: () -> Unit, onEditPack: () -> Unit,
-                    onSharePack: () -> Unit) {
+                    onSharePack: () -> Unit, onCreateSticker: (() -> Unit)?) {
     val palette = Neo.palette
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = palette.ink) }
-        Text("Pack details", style = MaterialTheme.typography.titleMedium, color = palette.ink,
+        NeoIconButton(onClick = onBack, icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", shadow = 0.dp)
+        Text("Pack details", style = MaterialTheme.typography.labelLarge, color = palette.muted,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-        TextButton(onClick = onEditPack, enabled = pack.stickers.isNotEmpty()) { Icon(Icons.Default.Edit, null, Modifier.size(15.dp), tint = palette.ink); Text("Pack edit", color = palette.ink) }
-        Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Pack options", tint = palette.ink) }
+        if (pack.stickers.isNotEmpty()) {
+            TextButton(
+                onClick = onEditPack,
+                modifier = Modifier.heightIn(min = 48.dp).neoGlass(palette.card, CircleShape),
+            ) {
+                Icon(Icons.Default.Edit, null, Modifier.size(16.dp), tint = palette.ink)
+                Spacer(Modifier.width(6.dp))
+                Text("Pack edit", color = palette.ink)
+            }
+        }
+        Box(Modifier.padding(start = 6.dp)) {
+            NeoIconButton(onClick = { menu = true }, icon = Icons.Default.MoreVert, contentDescription = "Pack options", shadow = 0.dp)
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Share pack") }, onClick = { menu = false; onSharePack() })
-                DropdownMenuItem(text = { Text("Delete pack") }, onClick = { menu = false; onDelete() })
-                DropdownMenuItem(text = { Text("Add thumbnail") }, onClick = { menu = false; onThumbnail() })
+                if (onCreateSticker != null) {
+                    DropdownMenuItem(text = { Text("Create in editor") }, onClick = { menu = false; onCreateSticker() })
+                }
+                DropdownMenuItem(text = { Text("Edit thumbnail") }, onClick = { menu = false; onThumbnail() })
                 DropdownMenuItem(text = { Text("Rename Title") }, onClick = { menu = false; onRename() })
                 DropdownMenuItem(text = { Text("Rename author") }, onClick = { menu = false; onAuthor() })
+                DropdownMenuItem(text = { Text("Share pack") }, onClick = { menu = false; onSharePack() })
+                DropdownMenuItem(text = { Text("Delete pack") }, onClick = { menu = false; onDelete() })
             }
         }
     }
@@ -358,7 +443,7 @@ private fun ExportBar(
         Column(
             modifier = Modifier.padding(
                 start = NeoDimens.gutter,
-                end = NeoDimens.gutter + NeoDimens.shadowSmall,
+                end = NeoDimens.gutter,
                 top = 12.dp,
                 bottom = 14.dp,
             ),
@@ -396,38 +481,20 @@ internal fun WhatsAppPackAction(count: Int, exporting: Boolean, onExport: () -> 
 @Composable
 private fun StickerTile(file: File, number: Int, onClick: () -> Unit) {
     val palette = Neo.palette
-    Box {
-        NeoCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .semantics { contentDescription = "Sticker $number" },
-            // A paper well, not white, so white sticker outlines stay visible.
-            fill = palette.creamDim,
-            shape = NeoShapes.tile,
-            shadow = 0.dp,
-            padding = PaddingValues(10.dp),
-            onClick = onClick,
-            onClickLabel = "Edit, share or delete",
-        ) {
-            StickerImage(
-                file = file,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .padding(start = NeoDimens.border, top = NeoDimens.border)
-                .background(palette.card, NeoShapes.tag)
-                .padding(horizontal = 5.dp, vertical = 1.dp),
-        ) {
-            Text(
-                text = number.toString().padStart(2, '0'),
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.muted,
-            )
-        }
+    NeoCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .semantics { contentDescription = "Sticker $number" },
+        fill = palette.creamDim,
+        shape = NeoShapes.tile,
+        shadow = 0.dp,
+        borderWidth = 1.dp,
+        padding = PaddingValues(6.dp),
+        onClick = onClick,
+        onClickLabel = "Open sticker actions",
+    ) {
+        StickerImage(file = file, contentDescription = null, modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -441,8 +508,9 @@ private fun AddTile(onClick: () -> Unit) {
         fill = palette.cherry,
         shape = NeoShapes.tile,
         shadow = 0.dp,
+        borderWidth = 1.dp,
         onClick = onClick,
-        onClickLabel = "Add sticker",
+        onClickLabel = "Add photos",
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -450,7 +518,7 @@ private fun AddTile(onClick: () -> Unit) {
                     Icons.Default.Add,
                     contentDescription = null,
                     tint = palette.onCherry,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(

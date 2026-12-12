@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stikr · Vertical pack rail</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px Roboto,"Segoe UI",sans-serif}
+.phone{max-width:414px;margin:auto;background:#10130f;color:#eeede7;border:1px solid #353c32;border-radius:25px;padding:16px 16px 13px;overflow:hidden}
+.line{display:flex;align-items:center;justify-content:space-between}.status{padding:0 5px;color:#c9cdc3;font-size:12px}
+.brand{display:flex;align-items:center;gap:9px;margin-top:15px;font-size:18px;font-weight:800}.mark{display:grid;place-items:center;width:28px;height:28px;background:#d5e8a3;color:#181d13;clip-path:polygon(0 0,100% 0,100% 66%,66% 100%,0 100%)}
+.heading{margin:21px 0 13px;align-items:baseline}h1{font-size:30px;letter-spacing:-1px;margin:0}small{color:#b8bfb0}
+.layout{display:grid;grid-template-columns:minmax(80px,27%) minmax(0,1fr);gap:9px}
+.rail{display:grid;grid-auto-rows:1fr;gap:5px}.tab{position:relative;display:grid;align-content:center;gap:5px;text-align:left;padding:7px 6px 7px 10px;background:#20251e;border:1px solid #333b30;color:#e7eae0;overflow:hidden}.tab:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--paper)}.tab span{font:11px Consolas,monospace;color:#bec7b6}.tab b{font-size:12px;line-height:1.1}.tab[aria-pressed=true]{background:var(--paper);color:#191b16;border-color:var(--paper)}.tab[aria-pressed=true] span{color:#343b2d}.tab[aria-pressed=true]:after{content:"";position:absolute;right:0;top:0;border-top:10px solid #10130f;border-left:10px solid transparent}
+button{font:inherit}button:focus-visible{outline:2px solid #d6e89e;outline-offset:2px;z-index:1}
+.stage{perspective:780px}.cover{height:257px;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;padding:13px;color:#1c2018;background:var(--paper);clip-path:polygon(0 0,calc(100% - 19px) 0,100% 19px,100% 100%,0 100%);transform-origin:left center;overflow:hidden}
+.cover:before{content:"";position:absolute;z-index:-1;inset:32px -25px 49px;background:repeating-linear-gradient(135deg,#161a1720 0 1px,transparent 1px 8px);transform:skewY(-12deg);border-block:1px solid #161a1740}
+.cover:after{content:"";position:absolute;top:0;right:0;width:19px;height:19px;background:#171b1744}
+.index,.edition{font:700 11px Consolas,monospace;letter-spacing:.08em}.cover h2{margin:0;font-size:clamp(25px,7.5vw,39px);line-height:.91;letter-spacing:-.07em;max-width:8ch}.art{position:absolute;inset:27px 7px 62px;display:grid;place-items:center}.hero,.echo{display:grid;place-items:center;background:#f7f3e5;border:2px solid #25291f;box-shadow:4px 6px 0 #20261e;transform:rotate(-12deg);width:95px;height:95px;border-radius:25% 29% 32% 29%;font:59px "Segoe UI Emoji",sans-serif}.echo{position:absolute;left:64%;top:52%;width:49px;height:49px;border-radius:38%;font-size:28px;transform:rotate(18deg);box-shadow:3px 4px 0 #20261e}
+.detail{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px}.detail b{display:block;margin-bottom:2px}.open,.back{min-height:44px;padding:0 14px;color:#e1ebcd;background:#303b29;border:1px solid #566447;border-radius:11px;font-weight:700}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:12px}.tile{display:grid;place-items:center;min-height:52px;background:#1e241c;border:1px solid #383f35;font:29px "Segoe UI Emoji",sans-serif}.home{width:88px;height:4px;background:#abb3a7;border-radius:3px;margin:18px auto 0}
+dialog{background:#20251e;color:#eeede7;border:1px solid #546249;border-radius:18px;padding:16px;width:min(350px,94%)}dialog::backdrop{background:#000a}dialog h2{margin:0}.back{margin-top:13px;width:100%}.turn{animation:turn .42s cubic-bezier(.2,.8,.24,1) both}@keyframes turn{from{transform:rotateY(-66deg) translateX(-4px);opacity:.55}to{transform:rotateY(0);opacity:1}}@media(prefers-reduced-motion:reduce){.turn{animation:none}}
+</style>
+<main class="phone">
+ <div class="line status" aria-hidden="true"><span>9:41</span><span>▴ ▰</span></div>
+ <div class="brand"><span class="mark" aria-hidden="true">S</span>Stikr</div>
+ <header class="line heading"><h1>Your packs</h1><small>4 packs</small></header>
+ <div class="layout">
+  <div class="rail" role="group" aria-label="Sticker packs"></div>
+  <div class="stage"><article class="cover" aria-labelledby="pack-title"><div class="index"></div><div class="art" aria-hidden="true"><span class="hero"></span><span class="echo"></span></div><h2 id="pack-title"></h2></article></div>
+ </div>
+ <div class="detail"><div aria-live="polite"><b>Sticker preview</b><small id="count"></small></div><button class="open cursor-interaction" type="button">Open pack <span aria-hidden="true">↗</span></button></div>
+ <div class="strip" id="preview" aria-label="Sample stickers"></div>
+ <div class="home" aria-hidden="true"></div>
+</main>
+<dialog aria-labelledby="detail-title"><h2 id="detail-title"></h2><div class="strip" id="detail"></div><form method="dialog"><button class="back cursor-interaction">Back to packs</button></form></dialog>
+<script>
+const packs = [
+  {name:'Reactions', color:'#d9e7a6', stickers:['😵‍💫','⚡','👀','😭','🤝','🙃']},
+  {name:'Cat club', color:'#d8bfdc', stickers:['😼','🐾','😹','🐈','😻']},
+  {name:'Big mood', color:'#ebbc9e', stickers:['💅','💥','💯','🫡','🫶']},
+  {name:'After hours', color:'#b5c7df', stickers:['🪩','✦','🌙','🦉','🎧']}
+];
+const rail = document.querySelector('.rail');
+const cover = document.querySelector('.cover');
+const dialog = document.querySelector('dialog');
+let active = -1;
+
+const tabs = packs.map((pack, index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'tab cursor-interaction';
+  button.style.setProperty('--paper', pack.color);
+  button.innerHTML = '<span aria-hidden="true">0' + (index + 1) + '</span><b>' + pack.name + '</b>';
+  button.addEventListener('click', () => select(index));
+  rail.append(button);
+  return button;
+});
+
+function showStickers(id, stickers) {
+  document.getElementById(id).replaceChildren(...stickers.map(sticker => {
+    const tile = document.createElement('span');
+    tile.className = 'tile';
+    tile.textContent = sticker;
+    return tile;
+  }));
+}
+
+function select(index) {
+  if (active === index) return;
+  const animate = active !== -1;
+  active = index;
+  const pack = packs[index];
+  tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', i === index));
+  cover.style.setProperty('--paper', pack.color);
+  cover.querySelector('.index').textContent = 'PACK / 0' + (index + 1);
+  cover.querySelector('.hero').textContent = pack.stickers[0];
+  cover.querySelector('.echo').textContent = pack.stickers[1];
+  document.getElementById('pack-title').textContent = pack.name;
+  document.getElementById('count').textContent = pack.stickers.length + ' stickers';
+  showStickers('preview', pack.stickers.slice(0, 3));
+  if (animate) {
+    cover.classList.remove('turn');
+    void cover.offsetWidth;
+    cover.classList.add('turn');
+  }
+}
+
+document.querySelector('.open').addEventListener('click', () => {
+  const pack = packs[active];
+  document.getElementById('detail-title').textContent = pack.name;
+  showStickers('detail', pack.stickers);
+  dialog.showModal();
+});
+select(0);
+</script>
+</html>

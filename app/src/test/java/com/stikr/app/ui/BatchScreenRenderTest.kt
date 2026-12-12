@@ -176,6 +176,19 @@ class BatchScreenRenderTest : ScreenRenderHarness() {
     }
 
     @Test
+    fun pagerButtonsNavigateAndDisableAtTheEnds() {
+        showDone(doneState())
+        compose.onNodeWithContentDescription("Previous pack").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Next pack").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Pack 2 of 2 · Swipe to browse").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next pack").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Previous pack").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Pack 1 of 2 · Swipe to browse").assertIsDisplayed()
+    }
+
+    @Test
     fun doneScreenBackFinishes() {
         var done = false
         compose.setContent {
@@ -214,7 +227,7 @@ class BatchScreenRenderTest : ScreenRenderHarness() {
         // An exact match: a stray " · " suffix would fail this.
         compose.onNodeWithText("28 of 100 photos became stickers", ignoreCase = true).assertIsDisplayed()
         compose.onNodeWithText("kept as full photos instead", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("couldn't be read", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("couldn't be made into stickers", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -405,6 +418,6 @@ class BatchScreenRenderTest : ScreenRenderHarness() {
         /** The pinned summary line, both suffixes and all. */
         const val SUMMARY_WITH_SUFFIXES =
             "28 of 100 photos became stickers \u00B7 3 kept as full photos instead " +
-                "\u00B7 2 couldn't be read"
+                "\u00B7 2 couldn't be made into stickers"
     }
 }

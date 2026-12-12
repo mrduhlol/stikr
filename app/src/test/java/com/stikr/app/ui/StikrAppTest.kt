@@ -8,6 +8,8 @@ import android.os.Looper
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -67,25 +69,29 @@ class StikrAppTest : ScreenRenderHarness() {
 
         // The tour is over the home screen, not instead of a screen.
         compose.onNodeWithText("Skip", ignoreCase = true).assertIsDisplayed()
-        compose.onNodeWithText("Create a\nsticker", ignoreCase = true).assertDoesNotExist()
+        compose.onNodeWithText("Create", ignoreCase = true).assertDoesNotExist()
 
         viewModel.completeTour()
         settle()
 
         compose.onNodeWithText("Skip", ignoreCase = true).assertDoesNotExist()
-        compose.onNodeWithText("Create a\nsticker", ignoreCase = true).assertIsDisplayed()
+        compose.onNodeWithText("Create", ignoreCase = true).assertIsDisplayed()
     }
 
     @Test
-    fun soundToggleReplacesSettingsAndPersistsItsChoice() {
+    fun studioOptionsKeepsSoundsOffHomeAndPersistsItsChoice() {
         val viewModel = viewModel(tour = false)
         show(viewModel)
+        compose.onNodeWithText("Mute sounds").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Mute sounds").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Studio options").performClick()
+        compose.waitForIdle()
         val wasEnabled = AppSounds.enabled.value
         try {
-            compose.onNodeWithContentDescription(if (wasEnabled) "Mute sounds" else "Unmute sounds").performClick()
+            compose.onNodeWithText(if (wasEnabled) "Mute sounds" else "Unmute sounds").performClick()
             assertEquals(!wasEnabled, AppSounds.enabled.value)
             assertEquals(!wasEnabled, app.getSharedPreferences("app_sounds", 0).getBoolean("enabled", true))
-            compose.onNodeWithContentDescription(if (wasEnabled) "Unmute sounds" else "Mute sounds").assertIsDisplayed()
+            compose.onNodeWithText(if (wasEnabled) "Unmute sounds" else "Mute sounds").assertIsDisplayed()
             compose.onNodeWithContentDescription("Settings").assertDoesNotExist()
         } finally { if (AppSounds.enabled.value != wasEnabled) AppSounds.toggle() }
     }
@@ -118,7 +124,7 @@ class StikrAppTest : ScreenRenderHarness() {
             // No tour: the batch screen is up and the home screen is not.
             compose.onNodeWithText("Stop", ignoreCase = true).assertIsDisplayed()
             compose.onNodeWithText("Skip", ignoreCase = true).assertDoesNotExist()
-            compose.onNodeWithText("Create a\nsticker", ignoreCase = true).assertDoesNotExist()
+            compose.onNodeWithText("Create", ignoreCase = true).assertDoesNotExist()
         } finally {
             gate.release()
         }
@@ -132,7 +138,8 @@ class StikrAppTest : ScreenRenderHarness() {
         val viewModel = viewModel(tour = false)
         show(viewModel)
         awaitPacks(viewModel, pack.id)
-        compose.onNodeWithText("Create a\nsticker", ignoreCase = true).performClick()
+        compose.onNodeWithText("Create", ignoreCase = true).performClick()
+        compose.onNodeWithText("Create a sticker", ignoreCase = true).performClick()
         await { viewModel.editor.value != null }
         settle()
         val destination = PackRepository(File(app.filesDir, "packs")).getPack(viewModel.editor.value!!.packId)!!
@@ -200,7 +207,8 @@ class StikrAppTest : ScreenRenderHarness() {
         compose.onNodeWithText("Save only", ignoreCase = true).performClick()
         await { viewModel.editor.value == null }
         settle()
-        compose.onNodeWithText("Your packs").assertIsDisplayed()
+        compose.onNodeWithText("Your collection").assertIsDisplayed()
+        compose.onNode(hasText("Singles") and hasClickAction()).performClick()
         compose.onNodeWithText("1 saved").assertIsDisplayed()
         val repository = PackRepository(File(app.filesDir, "packs"))
         assertEquals(30, repository.getPack(pack.id)!!.userStickerCount)
@@ -228,7 +236,7 @@ class StikrAppTest : ScreenRenderHarness() {
         compose.onNodeWithText("Save only", ignoreCase = true).performClick()
         await { viewModel.editor.value == null }
         settle()
-        compose.onNodeWithText("Your packs").assertIsDisplayed()
+        compose.onNodeWithText("Your collection").assertIsDisplayed()
     }
 
     // ----------------------------------------------------------- plumbing
@@ -275,7 +283,8 @@ class StikrAppTest : ScreenRenderHarness() {
 
     /** Opens the editor for the first pack, with a photo loaded and ready to save. */
     private fun openReadyEditor(viewModel: MainViewModel) {
-        compose.onNodeWithText("Create a\nsticker", ignoreCase = true).performClick()
+        compose.onNodeWithText("Create", ignoreCase = true).performClick()
+        compose.onNodeWithText("Create a sticker", ignoreCase = true).performClick()
         await { viewModel.editor.value != null }
         settle()
         viewModel.setCutout(false)

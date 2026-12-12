@@ -95,21 +95,23 @@ class CollectionInteractionTest : ScreenRenderHarness() {
     }
 
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    @Test fun homeCreationTilesStayAlignedWithLargeText() {
+    @Test fun homeCreationMenuFitsAtLargeText() {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.65f)) {
                 StikrTheme { HomeScreen(emptyList(), {}, {}, {}, { _, _, _, _ -> }, {}) }
             }
         }
-        val pack = compose.onNode(hasText("Create a\nsticker pack") and hasClickAction())
+        compose.onNode(hasText("Create") and hasClickAction()).performClick()
+        val pack = compose.onNode(hasText("Create a sticker pack") and hasClickAction()).assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot
-        val single = compose.onNode(hasText("Create a\nsticker") and hasClickAction())
+        val single = compose.onNode(hasText("Create a sticker") and hasClickAction()).assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot
-        assertEquals(pack.top, single.top, 0.1f)
-        assertEquals(pack.bottom, single.bottom, 0.1f)
+        assertTrue(pack.bottom <= single.top)
+        assertEquals(pack.left, single.left, 0.1f)
+        assertEquals(pack.right, single.right, 0.1f)
         assertTrue(pack.height > 0f)
-        capture("collection-home-compact-large-text")
+        captureDialog("collection-home-compact-large-text")
     }
 
     @Test fun accessibilityConfirmationAndBusyStateAreExplicit() {
@@ -128,11 +130,14 @@ class CollectionInteractionTest : ScreenRenderHarness() {
         val pack=packFixture(count=3).copy(isSingles=true,starterStickers=listOf("s1.webp","s2.webp"))
         compose.setContent { StikrTheme { HomeScreen(listOf(pack),{},{},{},{_,_,_,_->},{}) } }
         settle()
+        val create=compose.onNodeWithText("Create").fetchSemanticsNode().boundsInRoot
+        val singlesTab = compose.onNode(hasText("Singles") and hasClickAction())
+        val library = singlesTab.fetchSemanticsNode().boundsInRoot
+        assertTrue(create.bottom<library.top)
+        compose.onNodeWithContentDescription("Single sticker").assertDoesNotExist()
+        singlesTab.performClick()
         compose.onNodeWithText("1 saved").assertIsDisplayed()
         compose.onAllNodesWithContentDescription("Single sticker").assertCountEquals(1)
-        val create=compose.onNodeWithText("Create a\nsticker pack").fetchSemanticsNode().boundsInRoot
-        val library=compose.onNodeWithText("Your packs").fetchSemanticsNode().boundsInRoot
-        assertTrue(create.bottom<library.top)
         compose.onNodeWithContentDescription("Single sticker").performTouchInput { longClick() }
         compose.onNodeWithText("Add to WhatsApp").performClick()
         compose.onNodeWithText("Take your singles along.").assertIsDisplayed()
@@ -145,6 +150,7 @@ class CollectionInteractionTest : ScreenRenderHarness() {
         val pack=packFixture(count=1).copy(isSingles=true)
         compose.setContent { StikrTheme { HomeScreen(listOf(pack),{},{},{},{_,_,_,_->},{},onDeleteSingle={id,file->deleted="$id/$file"}) } }
         settle()
+        compose.onNode(hasText("Singles") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("Single sticker").performClick()
         compose.onNodeWithText("Delete").performClick()
         assertEquals("",deleted)
@@ -157,6 +163,34 @@ class CollectionInteractionTest : ScreenRenderHarness() {
     }
 
     private fun SemanticsNodeInteraction.performClickWithoutSemantics() = performTouchInput { click() }
+
+    @Test fun homePackQuickActionsPinAndShareTheSelectedPack() {
+        val pack = packFixture("ghosts", "Night ghosts", 5)
+        val pinnedId = androidx.compose.runtime.mutableStateOf<String?>(null)
+        var sharedId: String? = null
+        compose.setContent {
+            StikrTheme {
+                HomeScreen(
+                    packs = listOf(pack),
+                    onOpenPack = {},
+                    onCreatePack = {},
+                    onMakeSticker = {},
+                    onStartBatch = { _, _, _, _ -> },
+                    onShowTour = {},
+                    pinnedPackId = pinnedId.value,
+                    onPinPack = { pinnedId.value = it },
+                    onSharePack = { sharedId = it },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Actions for Night ghosts").performClick()
+        compose.onNodeWithText("Pin pack").performClick()
+        compose.onNodeWithText("Pinned").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Actions for Night ghosts").performClick()
+        compose.onNodeWithText("Share pack").performClick()
+        assertEquals(pack.id, sharedId)
+    }
+
     @Test fun approvedHomeSeparatesSinglesAndOpensTheirImportModalOnLongPress() {
         val singles = packFixture("singles", "Stikr", 3).copy(isSingles = true, serialNumber = 1, displayId = "48217903")
         val packs = listOf(packFixture("ghosts", "Night ghosts", 12).copy(serialNumber = 2, displayId = "48217904"), packFixture("friends", "Tiny friends", 8).copy(serialNumber = 3, displayId = "48217905"))
@@ -166,6 +200,7 @@ class CollectionInteractionTest : ScreenRenderHarness() {
         }
         settle()
         capture("collection-home-approved")
+        compose.onNode(hasText("Singles") and hasClickAction()).performClick()
         compose.onAllNodesWithContentDescription("Single sticker").onFirst().performTouchInput { longClick() }
         compose.onNodeWithText("Add to WhatsApp").performClick()
         compose.onNodeWithText("Take your singles along.").assertIsDisplayed()
