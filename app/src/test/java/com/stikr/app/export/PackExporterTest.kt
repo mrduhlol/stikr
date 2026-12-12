@@ -144,4 +144,33 @@ class PackExporterTest {
         assertTrue(Color.red(tray.getPixel(48, 48)) < 30)
         tray.recycle()
     }
+
+    @Test
+    fun setTrayFromStickerUsesChosenStickerAsWhatsAppTrayIcon() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val root = File(context.filesDir, "packs-custom-tray").apply { deleteRecursively() }
+        val repo = PackRepository(root)
+        val pack = repo.createPack("Custom Tray")
+        val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.RED)
+        repo.addSticker(pack.id, StickerCodec.encodeWebp(bitmap), "first.webp")
+        bitmap.eraseColor(Color.GREEN)
+        val withTwo = repo.addSticker(pack.id, StickerCodec.encodeWebp(bitmap), "second.webp")!!
+        bitmap.recycle()
+
+        val updated = PackExporter.setTrayFromSticker(repo, withTwo, "second.webp")
+        assertNotNull(updated)
+        assertEquals("tray.png", updated!!.trayImage)
+        val trayFile = repo.stickerFile(pack.id, updated.trayImage!!)!!
+        assertTrue(trayFile.length() in 1..StickerCodec.MAX_ICON_BYTES)
+        val tray = BitmapFactory.decodeFile(trayFile.path)
+        assertEquals(96, tray.width)
+        assertEquals(96, tray.height)
+        assertTrue(Color.green(tray.getPixel(48, 48)) > 220)
+        assertTrue(Color.red(tray.getPixel(48, 48)) < 30)
+        tray.recycle()
+
+        val ensured = PackExporter.ensureTray(context, repo, updated)
+        assertSame("explicitly chosen tray icon must be preserved on export", updated, ensured)
+    }
 }

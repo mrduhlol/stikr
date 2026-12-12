@@ -318,6 +318,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun setTraySticker(packId: String, fileName: String) {
+        viewModelScope.launch {
+            val pack = _packs.value.firstOrNull { it.id == packId }
+            val updated = if (pack == null) null else try {
+                PackExporter.setTrayFromSticker(repo, pack, fileName)
+            } catch (_: IOException) {
+                null
+            }
+            if (updated == null) notify("Couldn't update the WhatsApp tray icon")
+            else {
+                loadPacks()
+                notify("WhatsApp tray icon updated")
+            }
+        }
+    }
+
     fun renamePack(packId: String, name: String) {
         viewModelScope.launch {
             if (storage { repo.renamePack(packId, name) } == null) notify("Couldn't rename the pack")

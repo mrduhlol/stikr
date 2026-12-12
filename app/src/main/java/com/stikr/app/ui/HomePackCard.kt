@@ -2,6 +2,13 @@ package com.stikr.app.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -105,7 +112,7 @@ internal fun HomePackCard(
             Box(Modifier.matchParentSize().background(Color(0xFF0D1413)))
             Box(coverModifier.fillMaxSize(.87f), contentAlignment = Alignment.Center) {
                 HomePackCover(pack, pinned)
-                DiscFinish(Modifier.matchParentSize())
+                DiscFinish(Modifier.matchParentSize(), pressProgress = { press.value })
             }
             Image(
                 painterResource(R.drawable.home_jewel_case),
@@ -114,12 +121,18 @@ internal fun HomePackCard(
                 contentScale = ContentScale.FillBounds,
                 alpha = .88f,
             )
-            if (pinned) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = pinned,
+                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
+                enter = scaleIn(
+                    initialScale = .72f,
+                    animationSpec = spring(dampingRatio = .62f, stiffness = Spring.StiffnessMedium),
+                ) + fadeIn(),
+                exit = scaleOut(targetScale = .78f) + fadeOut(),
+            ) {
                 Text(
                     text = "Pinned",
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(4.dp)
                         .background(palette.butter, NeoShapes.tag)
                         .drawWithCache {
                             val fold = 7.dp.toPx()
@@ -180,20 +193,21 @@ internal fun HomePackCard(
 
 /** Optical highlights and a hub sit above each pack's own cover. */
 @Composable
-private fun DiscFinish(modifier: Modifier) {
+private fun DiscFinish(modifier: Modifier, pressProgress: () -> Float = { 0f }) {
     Canvas(modifier) {
         scale(size.width / 100f, size.height / 100f, pivot = Offset.Zero) {
+            val shift = pressProgress() * 14f
             val shine = Color(0xFFF6FFFE)
             val hub = Offset(50f, 50f)
             val sheen = Brush.linearGradient(
                 0f to Color.Transparent,
-                .35f to shine.copy(alpha = .20f),
+                .35f to shine.copy(alpha = .20f + pressProgress() * .10f),
                 .47f to Color.Transparent,
                 .7f to Color.Transparent,
                 .85f to Color(0x5077CDBA),
                 1f to Color.Transparent,
-                start = Offset(8f, 3f),
-                end = Offset(92f, 96f),
+                start = Offset(8f + shift, 3f + shift * .5f),
+                end = Offset(92f + shift, 96f + shift * .5f),
             )
             drawCircle(sheen, radius = 49f, center = hub)
             drawCircle(shine.copy(alpha = .66f), radius = 49f, center = hub, style = Stroke(.6f))

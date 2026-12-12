@@ -76,6 +76,7 @@ fun HomeScreen(
     packCoverModifier: (String) -> Modifier = { Modifier },
 ) {
     val palette=Neo.palette
+    val haptics = rememberHaptics()
     var showCreateBatch by rememberSaveable { mutableStateOf(false) }
     var pendingTitle by rememberSaveable { mutableStateOf("") }
     var pendingAuthor by rememberSaveable { mutableStateOf(PackRepository.DEFAULT_AUTHOR) }
@@ -329,6 +330,7 @@ fun HomeScreen(
         HomeGlassMenu(pack.name, onClose = { packMenuId = null }) {
             onPinPack?.let { pin ->
                 HomeGlassAction(if (pinnedPackId == pack.id) "Unpin pack" else "Pin pack") {
+                    haptics(NeoHaptic.Confirm)
                     packMenuId = null
                     pin(pack.id)
                 }

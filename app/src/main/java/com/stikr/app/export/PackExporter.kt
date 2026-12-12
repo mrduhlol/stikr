@@ -41,6 +41,19 @@ object PackExporter {
             repo.setTrayImage(pack.id, bytes, "tray.png") ?: pack
         }
 
+    /** Renders a chosen sticker as the pack's 96x96 WhatsApp PNG tray icon. */
+    suspend fun setTrayFromSticker(repo: PackRepository, pack: StickerPack, fileName: String): StickerPack? =
+        withContext(Dispatchers.IO) {
+            val sticker = repo.stickerFile(pack.id, fileName) ?: return@withContext null
+            val bitmap = BitmapFactory.decodeFile(sticker.path) ?: return@withContext null
+            val tray = StickerRenderer.renderTray(bitmap)
+            bitmap.recycle()
+            val bytes = StickerCodec.encodePng(tray)
+            tray.recycle()
+            if (bytes.size > StickerCodec.MAX_ICON_BYTES) return@withContext null
+            repo.setTrayImage(pack.id, bytes, "tray.png")
+        }
+
     /**
      * Launch this from an Activity using StartActivityForResult. WhatsApp uses the
      * calling Activity to identify the source app and returns import errors in

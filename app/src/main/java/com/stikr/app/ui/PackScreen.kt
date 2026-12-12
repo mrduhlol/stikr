@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -93,6 +94,7 @@ fun PackScreen(
     onDeleteSticker: (String) -> Unit,
     onShareSticker: (String) -> Unit,
     onDuplicateSticker: (String) -> Unit = {},
+    onSetTrayIcon: ((String) -> Unit)? = null,
     onExport: () -> Unit,
     exporting: Boolean = false,
     onRenameAuthor: (String) -> Unit = {},
@@ -241,6 +243,12 @@ fun PackScreen(
                 onDuplicate = {
                     openSticker = null
                     onDuplicateSticker(fileName)
+                },
+                onSetTrayIcon = onSetTrayIcon?.let { setTray ->
+                    {
+                        openSticker = null
+                        setTray(fileName)
+                    }
                 },
                 onDelete = {
                     openSticker = null
@@ -568,6 +576,7 @@ private fun StickerSheet(
     onShare: () -> Unit,
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
+    onSetTrayIcon: (() -> Unit)? = null,
     onDelete: () -> Unit,
 ) {
     val palette = Neo.palette
@@ -608,6 +617,18 @@ private fun StickerSheet(
                 contentPadding = PaddingValues(vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (onSetTrayIcon != null) {
+                Spacer(Modifier.height(NeoDimens.gapSmall))
+                NeoOutlinedButton(
+                    text = "Use as WhatsApp icon",
+                    onClick = onSetTrayIcon,
+                    icon = Icons.Default.Star,
+                    shadow = NeoDimens.shadowSmall,
+                    haptic = NeoHaptic.Confirm,
+                    contentPadding = PaddingValues(vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         },
         actions = {
             NeoOutlinedButton(
