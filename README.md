@@ -16,10 +16,11 @@
 
 ## Latest release
 
-**v0.6** · [Release notes](https://github.com/mrduhlol/stikr/releases/tag/v0.6) · [Download APK](https://github.com/mrduhlol/stikr/releases/download/app/stikr.apk)
+**v0.7** · [Release notes](https://github.com/mrduhlol/stikr/releases/tag/v0.7) · [Download APK](https://github.com/mrduhlol/stikr/releases/download/app/stikr.apk)
 
-New in v0.6: share a photo into stikr from any app, an in-app privacy explainer,
-remembered sticker styling, recent captions, and one-tap sticker duplication.
+New in v0.7: a custom MD3E-inspired design system with expressive shapes, spring press physics,
+refined glass surfaces, interactive jewel-case pack covers, shared pack archive support, and
+broader layout, accessibility, and RTL polish.
 
 ## Features
 
