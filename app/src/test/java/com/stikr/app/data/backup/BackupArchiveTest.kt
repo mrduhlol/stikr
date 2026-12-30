@@ -97,5 +97,59 @@ class BackupArchiveTest {
         assertEquals(before.displayId, target.getPack(created.id)!!.displayId)
     }
 
+    @Test fun legacyBackupWithoutTraySourceAndCustomTrayBackupRoundtripCleanly() {
+        val source = PackRepository(folder.newFolder("tray-roundtrip-source"))
+        val pack = source.createPack("Tray Roundtrip")
+        source.addSticker(pack.id, byteArrayOf(1, 2), "first.webp")
+        source.addSticker(pack.id, byteArrayOf(3, 4), "second.webp")
+        source.setTrayImage(pack.id, byteArrayOf(9, 8), "tray.png", sourceSticker = "second.webp")
+
+        // 1. New backup preserves traySourceSticker across export/import.
+        val customArchive = File(folder.root, "custom-tray.zip")
+        source.exportBackup(customArchive)
+        val targetCustom = PackRepository(folder.newFolder("tray-roundtrip-target-custom"))
+        assertEquals(1, targetCustom.importBackup(customArchive))
+        val restoredCustom = targetCustom.getPack(pack.id)!!
+        assertEquals("tray.png", restoredCustom.trayImage)
+        assertEquals("second.webp", restoredCustom.traySourceSticker)
+
+        // 2. Legacy pack.json without traySourceSticker imports cleanly with null traySourceSticker.
+        val legacyDir = folder.newFolder("legacy-source")
+        val legacyPackDir = File(legacyDir, pack.id).apply { mkdirs() }
+        val legacyJson = File(folder.root.resolve("tray-roundtrip-source").resolve(pack.id), "pack.json")
+            .readText()
+            .replace(",\"traySourceSticker\":\"second.webp\"", "")
+            .replace("\"traySourceSticker\":\"second.webp\",", "")
+        assertFalse(legacyJson.contains("traySourceSticker"))
+        File(legacyPackDir, "pack.json").writeText(legacyJson)
+        File(legacyPackDir, "first.webp").writeBytes(byteArrayOf(1, 2))
+        File(legacyPackDir, "second.webp").writeBytes(byteArrayOf(3, 4))
+        File(legacyPackDir, "tray.png").writeBytes(byteArrayOf(9, 8))
+        val legacyArchive = File(folder.root, "legacy-tray.zip")
+        BackupArchive.write(legacyDir, legacyArchive)
+
+        val targetLegacy = PackRepository(folder.newFolder("tray-roundtrip-target-legacy"))
+        assertEquals(1, targetLegacy.importBackup(legacyArchive))
+        val restoredLegacy = targetLegacy.getPack(pack.id)!!
+        assertEquals("tray.png", restoredLegacy.trayImage)
+        assertEquals(null, restoredLegacy.traySourceSticker)
+
+        // 3. Corrupted traySourceSticker pointing to a missing sticker is rejected.
+        val badArchive = File(folder.root, "bad-tray-source.zip")
+        val badJson = legacyJson.replace("\"trayImage\":\"tray.png\"", "\"trayImage\":\"tray.png\",\"traySourceSticker\":\"missing.webp\"")
+        ZipOutputStream(badArchive.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("packs/${pack.id}/pack.json"))
+            zip.write(badJson.toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("packs/${pack.id}/first.webp"))
+            zip.write(byteArrayOf(1, 2))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("packs/${pack.id}/tray.png"))
+            zip.write(byteArrayOf(9, 8))
+            zip.closeEntry()
+        }
+        assertTrue(runCatching { BackupArchive.validate(badArchive, folder.root) }.isFailure)
+    }
+
     private fun sourceRepoDir(repository: PackRepository, id: String): File = folder.root.resolve("source").resolve(id)
 }

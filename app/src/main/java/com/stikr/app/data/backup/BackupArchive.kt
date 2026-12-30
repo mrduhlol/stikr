@@ -141,6 +141,9 @@ internal object BackupArchive {
         json.optJSONArray("starterStickers")?.let { a ->
             for (i in 0 until a.length()) require(a.getString(i) in stickerNames) { "Invalid starter sticker reference" }
         }
+        json.optString("traySourceSticker").takeIf { it.isNotEmpty() }?.let {
+            require(it in stickerNames) { "Invalid tray source sticker reference" }
+        }
         val actual = dir.listFiles().orEmpty()
         require(actual.all { it.isFile && it.name in refs }) { "Archive contains an unknown pack asset" }
         return Pack(id, json.optLong("contentVersion", 1L), actual.associate { it.name to it })
