@@ -1,5 +1,6 @@
 package com.stikr.app.data.backup
 
+import com.stikr.app.render.StickerCodec
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -122,7 +123,10 @@ internal object BackupArchive {
         for (i in 0 until stickers.length()) {
             val name = stickers.getString(i)
             require(validAssetName(name) && name.endsWith(".webp") && stickerNames.add(name)) { "Invalid sticker list" }
-            require(File(dir, name).isFile) { "Sticker asset is missing" }
+            val stickerFile = File(dir, name)
+            require(stickerFile.isFile) { "Sticker asset is missing" }
+            require(stickerFile.length() <= StickerCodec.MAX_STICKER_BYTES) { "Sticker exceeds WhatsApp 100 KB limit" }
+            require(!StickerCodec.isAnimatedWebp(stickerFile)) { "Animated WebP stickers are not supported in static packs" }
             refs += name
             listOf("$name.source.png", "$name.edit.json").forEach { sidecar ->
                 if (File(dir, sidecar).exists()) refs += sidecar

@@ -151,5 +151,58 @@ class BackupArchiveTest {
         assertTrue(runCatching { BackupArchive.validate(badArchive, folder.root) }.isFailure)
     }
 
+    @Test fun rejectsAnimatedWebpAndOversizedStickerInBackupArchive() {
+        val packId = "pack_animcheck_1"
+        val packJson = """{"id":"$packId","name":"Anim Check","author":"stikr","createdAt":1,"stickers":["s.webp"],"contentVersion":1}"""
+
+        fun writeArchive(name: String, stickerBytes: ByteArray): File {
+            val archive = File(folder.root, name)
+            ZipOutputStream(archive.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("packs/$packId/pack.json"))
+                zip.write(packJson.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("packs/$packId/s.webp"))
+                zip.write(stickerBytes)
+                zip.closeEntry()
+            }
+            return archive
+        }
+
+        fun syntheticVp8xWebp(flags: Int): ByteArray = byteArrayOf(
+            'R'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 'F'.code.toByte(),
+            22, 0, 0, 0,
+            'W'.code.toByte(), 'E'.code.toByte(), 'B'.code.toByte(), 'P'.code.toByte(),
+            'V'.code.toByte(), 'P'.code.toByte(), '8'.code.toByte(), 'X'.code.toByte(),
+            10, 0, 0, 0,
+            flags.toByte(), 0, 0, 0,
+            0xFF.toByte(), 0x01, 0x00,
+            0xFF.toByte(), 0x01, 0x00,
+        )
+
+        // 1. Animated WebP (VP8X animation flag 0x02) is rejected gracefully.
+        val animated = syntheticVp8xWebp(flags = 0x02 or 0x10)
+        assertTrue(com.stikr.app.render.StickerCodec.isAnimatedWebp(animated))
+        val animatedFailure = runCatching {
+            BackupArchive.validate(writeArchive("animated.zip", animated), folder.root).close()
+        }.exceptionOrNull()
+        assertTrue(animatedFailure is IllegalArgumentException)
+        assertTrue(animatedFailure!!.message!!.contains("Animated WebP"))
+
+        // 2. Static VP8X WebP (alpha flag 0x10 only, animation bit unset) is accepted.
+        val staticAlpha = syntheticVp8xWebp(flags = 0x10)
+        assertFalse(com.stikr.app.render.StickerCodec.isAnimatedWebp(staticAlpha))
+        BackupArchive.validate(writeArchive("static-alpha.zip", staticAlpha), folder.root).use { validated ->
+            assertEquals(1, validated.packs.size)
+        }
+
+        // 3. Oversized (> 100 KB) static sticker is rejected gracefully.
+        val oversized = ByteArray(com.stikr.app.render.StickerCodec.MAX_STICKER_BYTES + 1)
+        val oversizedFailure = runCatching {
+            BackupArchive.validate(writeArchive("oversized.zip", oversized), folder.root).close()
+        }.exceptionOrNull()
+        assertTrue(oversizedFailure is IllegalArgumentException)
+        assertTrue(oversizedFailure!!.message!!.contains("100 KB"))
+    }
+
     private fun sourceRepoDir(repository: PackRepository, id: String): File = folder.root.resolve("source").resolve(id)
 }
