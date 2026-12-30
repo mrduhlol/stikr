@@ -15,6 +15,7 @@ data class StickerPack(
     val thumbnailImage: String? = null,
     val starterStickers: List<String> = emptyList(),
     val contentVersion: Long = 1L,
+    val animated: Boolean = false,
 ) {
     val stickerCount: Int get() = stickers.size
     val userStickerCount: Int get() = stickers.count { it !in starterStickers }

@@ -8,6 +8,7 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileTime
 import com.stikr.app.data.backup.BackupArchive
+import com.stikr.app.render.StickerCodec
 import kotlin.random.Random
 
 /**
@@ -44,11 +45,11 @@ class PackRepository(private val root: File) {
 
     fun getPack(id: String): StickerPack? = synchronized(lock) { readPack(File(root, id)) }
 
-    fun createPack(name: String, author: String = DEFAULT_AUTHOR): StickerPack = synchronized(lock) {
-        createPackLocked(name, author)
+    fun createPack(name: String, author: String = DEFAULT_AUTHOR, animated: Boolean = false): StickerPack = synchronized(lock) {
+        createPackLocked(name, author, animated = animated)
     }
 
-    private fun createPackLocked(name: String, author: String, isSingles: Boolean = false): StickerPack {
+    private fun createPackLocked(name: String, author: String, isSingles: Boolean = false, animated: Boolean = false): StickerPack {
         val serial = (listPacks().maxOfOrNull { it.serialNumber } ?: 0) + 1
         val pack = StickerPack(
             id = newPackId(),
@@ -59,6 +60,7 @@ class PackRepository(private val root: File) {
             isSingles = isSingles,
             serialNumber = serial,
             displayId = uniqueDisplayId(),
+            animated = animated,
         )
         writePack(pack)
         return pack
@@ -97,6 +99,11 @@ class PackRepository(private val root: File) {
         synchronized(lock) {
             val pack = readPack(File(root, packId)) ?: return null
             if (pack.stickerCount >= MAX_WHATSAPP_STICKERS || pack.stickers.contains(fileName)) return null
+            if (pack.animated) {
+                StickerCodec.validateAnimatedSticker(bytes)
+            } else {
+                require(!StickerCodec.isAnimatedWebp(bytes)) { "Animated WebP stickers cannot be added to static packs" }
+            }
             val file = File(root, packId).resolve(fileName)
             file.parentFile?.mkdirs()
             file.writeBytes(bytes)
@@ -370,6 +377,7 @@ class PackRepository(private val root: File) {
                     thumbnailImage = json.optString("thumbnailImage").takeIf { it.isNotEmpty() },
                     starterStickers = json.optJSONArray("starterStickers")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
                     contentVersion = json.optLong("contentVersion", 1L),
+                    animated = json.optBoolean("animated", false),
                 ).also {
                     metadata[dir.name] = CachedPack(version, it, snapshot)
                     if (needsDisplayIdMigration) writePack(it)
@@ -405,6 +413,7 @@ class PackRepository(private val root: File) {
             .put("thumbnailImage", pack.thumbnailImage ?: "")
             .put("starterStickers", JSONArray(pack.starterStickers))
             .put("contentVersion", pack.contentVersion)
+            .put("animated", pack.animated)
         val target = File(dir, PACK_FILE)
         val temp = File(dir, "$PACK_FILE.tmp")
         val content = json.toString()

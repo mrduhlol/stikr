@@ -116,6 +116,7 @@ internal object BackupArchive {
         val json = JSONObject(meta.readText(Charsets.UTF_8))
         val id = json.getString("id")
         require(id == dir.name && id.matches(Regex("pack_[A-Za-z0-9_-]+"))) { "Pack identity mismatch" }
+        val animated = json.optBoolean("animated", false)
         val stickers = json.optJSONArray("stickers") ?: org.json.JSONArray()
         require(stickers.length() <= 30) { "Pack has too many stickers" }
         val refs = mutableSetOf("pack.json")
@@ -125,8 +126,12 @@ internal object BackupArchive {
             require(validAssetName(name) && name.endsWith(".webp") && stickerNames.add(name)) { "Invalid sticker list" }
             val stickerFile = File(dir, name)
             require(stickerFile.isFile) { "Sticker asset is missing" }
-            require(stickerFile.length() <= StickerCodec.MAX_STICKER_BYTES) { "Sticker exceeds WhatsApp 100 KB limit" }
-            require(!StickerCodec.isAnimatedWebp(stickerFile)) { "Animated WebP stickers are not supported in static packs" }
+            if (animated) {
+                StickerCodec.validateAnimatedSticker(stickerFile)
+            } else {
+                require(stickerFile.length() <= StickerCodec.MAX_STICKER_BYTES) { "Sticker exceeds WhatsApp 100 KB limit" }
+                require(!StickerCodec.isAnimatedWebp(stickerFile)) { "Animated WebP stickers are not supported in static packs" }
+            }
             refs += name
             listOf("$name.source.png", "$name.edit.json").forEach { sidecar ->
                 if (File(dir, sidecar).exists()) refs += sidecar

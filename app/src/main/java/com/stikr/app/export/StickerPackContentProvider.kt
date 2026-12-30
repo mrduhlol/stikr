@@ -111,7 +111,7 @@ class StickerPackContentProvider : ContentProvider() {
         "", // license_agreement_website
         imageDataVersion(pack),
         0, // whatsapp_will_not_cache_stickers
-        0, // animated_sticker_pack
+        if (pack.animated) 1 else 0, // animated_sticker_pack
     )
 
     private fun stickersCursor(pack: StickerPack?): Cursor {

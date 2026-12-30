@@ -14,7 +14,19 @@ import java.io.FileInputStream
 object StickerCodec {
 
     const val MAX_STICKER_BYTES = 100 * 1024
+    const val MAX_ANIMATED_STICKER_BYTES = 500 * 1024
     const val MAX_ICON_BYTES = 50 * 1024
+    const val STICKER_DIMENSION = 512
+    const val MIN_FRAME_DURATION_MS = 8
+    const val MAX_ANIMATION_DURATION_MS = 10_000
+
+    data class AnimatedWebpInfo(
+        val width: Int,
+        val height: Int,
+        val frameCount: Int,
+        val minFrameDurationMs: Int,
+        val totalDurationMs: Int,
+    )
 
     fun encodeWebp(bitmap: Bitmap, maxBytes: Int = MAX_STICKER_BYTES): ByteArray {
         require(maxBytes > 0)
@@ -60,6 +72,85 @@ object StickerCodec {
         }
         return read == header.size && isAnimatedWebp(header)
     }
+
+    /**
+     * Parses a RIFF/WEBP animated container (RFC 9649) and returns its canvas
+     * dimensions and ANMF frame timing summary, or null if not a valid animated WebP.
+     */
+    fun inspectAnimatedWebp(bytes: ByteArray): AnimatedWebpInfo? {
+        if (bytes.size < 30 || !isAnimatedWebp(bytes)) return null
+        val width = u24le(bytes, 24) + 1
+        val height = u24le(bytes, 27) + 1
+        var offset = 12
+        var hasAnim = false
+        var frameCount = 0
+        var minFrameDuration = Int.MAX_VALUE
+        var totalDuration = 0L
+        while (offset + 8 <= bytes.size) {
+            val chunkSize = u32le(bytes, offset + 4)
+            if (chunkSize < 0 || offset + 8L + chunkSize > bytes.size) return null
+            val payloadStart = offset + 8
+            if (isFourCc(bytes, offset, 'A', 'N', 'I', 'M')) {
+                if (chunkSize < 6) return null
+                hasAnim = true
+            } else if (isFourCc(bytes, offset, 'A', 'N', 'M', 'F')) {
+                if (chunkSize < 16) return null
+                val duration = u24le(bytes, payloadStart + 12)
+                frameCount++
+                if (duration < minFrameDuration) minFrameDuration = duration
+                totalDuration += duration
+            }
+            val paddedSize = chunkSize + (chunkSize and 1L)
+            offset = (offset + 8L + paddedSize).toInt()
+        }
+        if (!hasAnim || frameCount == 0) return null
+        return AnimatedWebpInfo(
+            width = width,
+            height = height,
+            frameCount = frameCount,
+            minFrameDurationMs = minFrameDuration,
+            totalDurationMs = totalDuration.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        )
+    }
+
+    /** Validates an animated WebP against official WhatsApp animated sticker limits. */
+    fun validateAnimatedSticker(bytes: ByteArray): AnimatedWebpInfo {
+        require(bytes.size <= MAX_ANIMATED_STICKER_BYTES) { "Animated sticker exceeds WhatsApp 500 KB limit" }
+        val info = inspectAnimatedWebp(bytes)
+            ?: throw IllegalArgumentException("Animated packs require valid animated WebP stickers")
+        require(info.width == STICKER_DIMENSION && info.height == STICKER_DIMENSION) {
+            "Animated sticker must be ${STICKER_DIMENSION}x$STICKER_DIMENSION pixels"
+        }
+        require(info.minFrameDurationMs >= MIN_FRAME_DURATION_MS) {
+            "Animated sticker frame duration must be at least $MIN_FRAME_DURATION_MS ms"
+        }
+        require(info.totalDurationMs <= MAX_ANIMATION_DURATION_MS) {
+            "Animated sticker total duration must be at most ${MAX_ANIMATION_DURATION_MS / 1000} seconds"
+        }
+        return info
+    }
+
+    fun validateAnimatedSticker(file: File): AnimatedWebpInfo {
+        require(file.isFile && file.length() <= MAX_ANIMATED_STICKER_BYTES) {
+            "Animated sticker exceeds WhatsApp 500 KB limit"
+        }
+        return validateAnimatedSticker(file.readBytes())
+    }
+
+    private fun isFourCc(bytes: ByteArray, offset: Int, a: Char, b: Char, c: Char, d: Char): Boolean =
+        bytes[offset] == a.code.toByte() && bytes[offset + 1] == b.code.toByte() &&
+            bytes[offset + 2] == c.code.toByte() && bytes[offset + 3] == d.code.toByte()
+
+    private fun u24le(bytes: ByteArray, offset: Int): Int =
+        (bytes[offset].toInt() and 0xFF) or
+            ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
+            ((bytes[offset + 2].toInt() and 0xFF) shl 16)
+
+    private fun u32le(bytes: ByteArray, offset: Int): Long =
+        (bytes[offset].toLong() and 0xFF) or
+            ((bytes[offset + 1].toLong() and 0xFF) shl 8) or
+            ((bytes[offset + 2].toLong() and 0xFF) shl 16) or
+            ((bytes[offset + 3].toLong() and 0xFF) shl 24)
 
     private fun compress(bitmap: Bitmap, quality: Int): ByteArray {
         val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
