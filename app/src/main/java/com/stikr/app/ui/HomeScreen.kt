@@ -74,6 +74,7 @@ fun HomeScreen(
     onSharePack: ((String) -> Unit)? = null,
     gridState: LazyGridState = rememberLazyGridState(),
     packCoverModifier: (String) -> Modifier = { Modifier },
+    onCreateAnimatedPack: ((String) -> Unit)? = null,
 ) {
     val palette=Neo.palette
     val haptics = rememberHaptics()
@@ -85,6 +86,8 @@ fun HomeScreen(
     var exportPack by remember { mutableStateOf<StickerPack?>(null) }
     var deleteSingle by remember { mutableStateOf<Pair<StickerPack,String>?>(null) }
     var showCreateMenu by rememberSaveable { mutableStateOf(false) }
+    var showCreatePackDialog by rememberSaveable { mutableStateOf(false) }
+    var newPackAnimated by rememberSaveable { mutableStateOf(true) }
     var showStudioOptions by rememberSaveable { mutableStateOf(false) }
     var showPackSearch by rememberSaveable { mutableStateOf(false) }
     var packQuery by rememberSaveable { mutableStateOf("") }
@@ -317,8 +320,30 @@ fun HomeScreen(
     if (showCreateMenu) {
         HomeGlassMenu("Create", onClose = { showCreateMenu = false }) {
             HomeGlassAction("Create a sticker pack") { showCreateMenu = false; showCreateBatch = true }
+            if (onCreateAnimatedPack != null) {
+                HomeGlassAction("Create an animated pack") {
+                    showCreateMenu = false
+                    newPackAnimated = true
+                    showCreatePackDialog = true
+                }
+            }
             HomeGlassAction("Create a sticker") { showCreateMenu = false; onMakeSticker() }
         }
+    }
+    if (showCreatePackDialog) {
+        NameDialog(
+            title = "New pack",
+            confirmLabel = "Create",
+            initial = "",
+            onDismiss = { showCreatePackDialog = false },
+            onConfirm = { name ->
+                showCreatePackDialog = false
+                if (newPackAnimated) onCreateAnimatedPack?.invoke(name) else onCreatePack(name)
+            },
+            kicker = "Pack type & name",
+            animated = newPackAnimated,
+            onAnimatedChange = { newPackAnimated = it },
+        )
     }
     if (showStudioOptions) {
         HomeGlassMenu("Studio options", onClose = { showStudioOptions = false }) {
@@ -496,6 +521,8 @@ fun NameDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
     kicker: String = "Pack name",
+    animated: Boolean? = null,
+    onAnimatedChange: ((Boolean) -> Unit)? = null,
 ) {
     var name by rememberSaveable { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
@@ -506,13 +533,56 @@ fun NameDialog(
         title = title,
         kicker = kicker,
         body = {
-            NeoTextField(
-                value = name,
-                onValueChange = { name = it.take(MAX_PACK_NAME) },
-                label = "Name",
-                placeholder = "Untitled pack",
-                focusRequester = focus,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NeoTextField(
+                    value = name,
+                    onValueChange = { name = it.take(MAX_PACK_NAME) },
+                    label = "Name",
+                    placeholder = "Untitled pack",
+                    focusRequester = focus,
+                )
+                if (animated != null && onAnimatedChange != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        if (!animated) {
+                            NeoButton(
+                                text = "Static",
+                                onClick = { onAnimatedChange(false) },
+                                modifier = Modifier.weight(1f),
+                                shadow = NeoDimens.shadowSmall,
+                                contentPadding = PaddingValues(vertical = 10.dp),
+                            )
+                            NeoOutlinedButton(
+                                text = "Animated",
+                                onClick = { onAnimatedChange(true) },
+                                modifier = Modifier.weight(1f),
+                                shadow = NeoDimens.shadowSmall,
+                                contentPadding = PaddingValues(vertical = 10.dp),
+                            )
+                        } else {
+                            NeoOutlinedButton(
+                                text = "Static",
+                                onClick = { onAnimatedChange(false) },
+                                modifier = Modifier.weight(1f),
+                                shadow = NeoDimens.shadowSmall,
+                                contentPadding = PaddingValues(vertical = 10.dp),
+                            )
+                            NeoButton(
+                                text = "Animated",
+                                onClick = { onAnimatedChange(true) },
+                                modifier = Modifier.weight(1f),
+                                shadow = NeoDimens.shadowSmall,
+                                contentPadding = PaddingValues(vertical = 10.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        if (animated) "Accepts pre-encoded 512×512 animated WebP stickers (≤500 KB, ≤10s)."
+                        else "Static photo stickers (≤100 KB each).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Neo.palette.muted,
+                    )
+                }
+            }
         },
         actions = {
             NeoOutlinedButton(

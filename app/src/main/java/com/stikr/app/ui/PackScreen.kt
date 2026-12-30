@@ -89,6 +89,7 @@ fun PackScreen(
     onDelete: () -> Unit,
     onAddSticker: () -> Unit,
     onImportPhotos: (List<Uri>) -> Unit = {},
+    onImportAnimatedWebp: (List<Uri>) -> Unit = {},
     onEditSticker: (String) -> Unit = {},
     importState: PackImportState? = null,
     onDeleteSticker: (String) -> Unit,
@@ -123,10 +124,17 @@ fun PackScreen(
     val singlePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onImportPhotos(listOf(uri))
     }
+    val animatedWebpPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) onImportAnimatedWebp(uris.take(remaining))
+    }
     val pickPhotos: () -> Unit = {
         if (!full && !importing) {
-            val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            if (remaining == 1) singlePicker.launch(request) else multiplePicker.launch(request)
+            if (pack.animated) {
+                animatedWebpPicker.launch(arrayOf("image/webp"))
+            } else {
+                val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                if (remaining == 1) singlePicker.launch(request) else multiplePicker.launch(request)
+            }
         }
     }
     Scaffold(
@@ -156,7 +164,7 @@ fun PackScreen(
                     onAuthor = { showAuthor = true },
                     onEditPack = onEditPack,
                     onSharePack = { showShare = true },
-                    onCreateSticker = onAddSticker.takeUnless { full || importing },
+                    onCreateSticker = onAddSticker.takeUnless { full || importing || pack.animated },
                 )
             }
 
@@ -177,8 +185,12 @@ fun PackScreen(
                 item(span = { GridItemSpan(maxLineSpan) }, key = "empty", contentType = "empty") {
                     NeoEmptyState(
                         title = "No stickers yet",
-                        body = "Select up to 30 photos at once. Tap a sticker to edit it, add a caption, or remove its background.",
-                        action = "Select photos",
+                        body = if (pack.animated) {
+                            "Select pre-encoded 512×512 animated WebP stickers (≤500 KB, ≤10s)."
+                        } else {
+                            "Select up to 30 photos at once. Tap a sticker to edit it, add a caption, or remove its background."
+                        },
+                        action = if (pack.animated) "Import animated WebP" else "Select photos",
                         onAction = pickPhotos,
                         actionEnabled = !importing,
                         modifier = Modifier.padding(top = 8.dp),

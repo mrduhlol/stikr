@@ -284,6 +284,7 @@ fun StikrApp(
                         onImportPack = { openSharedPack.launch(arrayOf("application/zip", "application/octet-stream", "application/x-stikr-pack")) },
                         onOpenPack = ::openPack,
                         onCreatePack = { name -> viewModel.createPack(name) { openPack(it.id) } },
+                        onCreateAnimatedPack = { name -> viewModel.createPack(name, animated = true) { openPack(it.id) } },
                         onMakeSticker = { bulkEditing = false; makeSticker() },
                         onExportSingles = ::exportPack,
                         onDeleteSingle = viewModel::deleteSticker,
@@ -338,6 +339,7 @@ fun StikrApp(
                                 },
                                 onAddSticker = { bulkEditing = false; openEditor(pack.id) },
                                 onImportPhotos = { viewModel.importPhotos(pack.id, it) },
+                                onImportAnimatedWebp = { viewModel.importAnimatedStickers(pack.id, it) },
                                 onEditSticker = { fileName ->
                                     bulkEditing = false
                                     viewModel.editSticker(pack.id, fileName)

@@ -252,15 +252,70 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _packs.value = withContext(Dispatchers.IO) { repo.listPacks() }
     }
 
-    fun createPack(name: String, onCreated: (StickerPack) -> Unit) {
+    fun createPack(name: String, animated: Boolean = false, onCreated: (StickerPack) -> Unit) {
         viewModelScope.launch {
-            val pack = storage { repo.createPack(name) }
+            val pack = storage { repo.createPack(name, animated = animated) }
             if (pack == null) {
                 notify("Couldn't create the pack")
                 return@launch
             }
             loadPacks()
             onCreated(pack)
+        }
+    }
+
+    /** Imports pre-encoded animated WebP files into an animated pack, reporting validation errors clearly. */
+    fun importAnimatedStickers(packId: String, uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            val pack = _packs.value.firstOrNull { it.id == packId } ?: return@launch
+            if (!pack.animated) {
+                notify("Animated WebP stickers can only be added to animated packs")
+                return@launch
+            }
+            val remaining = (PackRepository.MAX_WHATSAPP_STICKERS - pack.stickerCount).coerceAtLeast(0)
+            if (remaining == 0) {
+                notify("This pack already has ${PackRepository.MAX_WHATSAPP_STICKERS} stickers")
+                return@launch
+            }
+            var added = 0
+            var firstError: String? = null
+            withContext(Dispatchers.IO) {
+                val resolver = getApplication<Application>().contentResolver
+                for (uri in uris.take(remaining)) {
+                    val bytes = try {
+                        resolver.openInputStream(uri)?.use { input ->
+                            val maxRead = StickerCodec.MAX_ANIMATED_STICKER_BYTES + 1
+                            val out = java.io.ByteArrayOutputStream()
+                            val buf = ByteArray(8192)
+                            while (out.size() < maxRead) {
+                                val n = input.read(buf, 0, minOf(buf.size, maxRead - out.size()))
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                            }
+                            out.toByteArray()
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (bytes == null) {
+                        if (firstError == null) firstError = "Couldn't read the selected WebP file"
+                        continue
+                    }
+                    try {
+                        StickerCodec.validateAnimatedSticker(bytes)
+                        if (repo.addSticker(packId, bytes) != null) added++
+                    } catch (e: IllegalArgumentException) {
+                        if (firstError == null) firstError = e.message ?: "Invalid animated WebP sticker"
+                    }
+                }
+            }
+            loadPacks()
+            when {
+                added > 0 && firstError == null -> notify(if (added == 1) "Added 1 animated sticker" else "Added $added animated stickers")
+                added > 0 && firstError != null -> notify("Added $added; skipped invalid file: $firstError")
+                else -> notify(firstError ?: "No valid animated WebP stickers were imported")
+            }
         }
     }
 
