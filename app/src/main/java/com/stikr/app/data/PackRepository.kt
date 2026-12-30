@@ -108,8 +108,15 @@ class PackRepository(private val root: File) {
                 contentVersion = pack.contentVersion + 1,
             )
             if (updated.isSingles && updated.userStickerCount >= 3 && updated.starterStickers.isNotEmpty()) {
+                val removed = updated.starterStickers.toSet()
                 updated.starterStickers.forEach { starter -> File(root, packId).resolve(starter).delete() }
-                updated = updated.copy(stickers = updated.stickers - updated.starterStickers.toSet(), starterStickers = emptyList(), trayImage = null, contentVersion = updated.contentVersion + 1)
+                updated = updated.copy(
+                    stickers = updated.stickers - removed,
+                    starterStickers = emptyList(),
+                    trayImage = null,
+                    traySourceSticker = updated.traySourceSticker?.takeUnless { it in removed },
+                    contentVersion = updated.contentVersion + 1,
+                )
             }
             writePack(updated)
             updated
@@ -132,7 +139,12 @@ class PackRepository(private val root: File) {
             val pack = readPack(File(root, packId)) ?: return null
             if (fileName !in pack.stickers) return null
             val dir = File(root, packId)
-            val updated = pack.copy(trayImage = pack.trayImage.takeUnless { pack.stickers.firstOrNull() == fileName }, contentVersion = pack.contentVersion + 1)
+            val affectsTray = if (pack.traySourceSticker != null) {
+                pack.traySourceSticker == fileName
+            } else {
+                pack.stickers.firstOrNull() == fileName
+            }
+            val updated = pack.copy(trayImage = pack.trayImage.takeUnless { affectsTray }, contentVersion = pack.contentVersion + 1)
             val staging = Files.createTempDirectory(dir.toPath(), "replace_").toFile()
             val changes = linkedMapOf(File(dir, fileName) to bytes)
             source?.let { changes[File(dir, "$fileName.source.png")] = it }
@@ -192,10 +204,16 @@ class PackRepository(private val root: File) {
         File(root, packId).resolve(fileName).delete()
         File(root, packId).resolve("$fileName.source.png").delete()
         File(root, packId).resolve("$fileName.edit.json").delete()
+        val affectsTray = if (pack.traySourceSticker != null) {
+            pack.traySourceSticker == fileName
+        } else {
+            pack.stickers.firstOrNull() == fileName
+        }
         pack.copy(
             stickers = pack.stickers - fileName,
-            // The generated tray represents the first sticker.
-            trayImage = pack.trayImage?.takeUnless { it == fileName || pack.stickers.firstOrNull() == fileName },
+            // Clear the generated tray only when its backing sticker is removed.
+            trayImage = pack.trayImage?.takeUnless { it == fileName || affectsTray },
+            traySourceSticker = pack.traySourceSticker?.takeUnless { it == fileName },
             contentVersion = pack.contentVersion + 1,
         ).also { writePack(it) }
     }
@@ -206,11 +224,15 @@ class PackRepository(private val root: File) {
         pack.copy(thumbnailImage = THUMBNAIL_FILE, contentVersion = pack.contentVersion + 1).also { writePack(it) }
     }
 
-    fun setTrayImage(packId: String, bytes: ByteArray, fileName: String = TRAY_FILE): StickerPack? =
+    fun setTrayImage(packId: String, bytes: ByteArray, fileName: String = TRAY_FILE, sourceSticker: String? = null): StickerPack? =
         synchronized(lock) {
             val pack = readPack(File(root, packId)) ?: return null
             File(root, packId).resolve(fileName).writeBytes(bytes)
-            pack.copy(trayImage = fileName, contentVersion = pack.contentVersion + 1).also { writePack(it) }
+            pack.copy(
+                trayImage = fileName,
+                traySourceSticker = sourceSticker,
+                contentVersion = pack.contentVersion + 1,
+            ).also { writePack(it) }
         }
 
     /** Writes a consistent pack-only snapshot. Call from an IO dispatcher. */
@@ -341,6 +363,7 @@ class PackRepository(private val root: File) {
                         }
                     } ?: emptyList(),
                     trayImage = json.optString("trayImage").takeIf { it.isNotEmpty() },
+                    traySourceSticker = json.optString("traySourceSticker").takeIf { it.isNotEmpty() },
                     isSingles = json.optBoolean("isSingles", false),
                     serialNumber = json.optInt("serialNumber", 0),
                     displayId = json.optString("displayId", "").ifEmpty { uniqueDisplayId() },
@@ -357,8 +380,9 @@ class PackRepository(private val root: File) {
             // Files may disappear independently of metadata, including through another instance.
             val stickers = pack.stickers.filter { File(dir, it).isFile }
             val tray = pack.trayImage?.takeIf { File(dir, it).isFile }
-            if (stickers == pack.stickers && tray == pack.trayImage) pack
-            else pack.copy(stickers = stickers, trayImage = tray)
+            val traySource = pack.traySourceSticker?.takeIf { it in stickers }
+            if (stickers == pack.stickers && tray == pack.trayImage && traySource == pack.traySourceSticker) pack
+            else pack.copy(stickers = stickers, trayImage = tray, traySourceSticker = traySource)
         } catch (_: Exception) {
             metadata.remove(dir.name)
             null // an unreadable pack.json is skipped rather than crashing the list
@@ -374,6 +398,7 @@ class PackRepository(private val root: File) {
             .put("createdAt", pack.createdAt)
             .put("stickers", JSONArray(pack.stickers))
             .put("trayImage", pack.trayImage ?: "")
+            .put("traySourceSticker", pack.traySourceSticker ?: "")
             .put("isSingles", pack.isSingles)
             .put("serialNumber", pack.serialNumber)
             .put("displayId", pack.displayId)

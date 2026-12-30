@@ -8,6 +8,7 @@ data class StickerPack(
     val createdAt: Long,
     val stickers: List<String>,
     val trayImage: String? = null,
+    val traySourceSticker: String? = null,
     val isSingles: Boolean = false,
     val serialNumber: Int = 0,
     val displayId: String = "",

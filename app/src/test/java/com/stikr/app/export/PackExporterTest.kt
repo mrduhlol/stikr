@@ -173,4 +173,68 @@ class PackExporterTest {
         val ensured = PackExporter.ensureTray(context, repo, updated)
         assertSame("explicitly chosen tray icon must be preserved on export", updated, ensured)
     }
+
+    @Test
+    fun customTraySurvivesEditingAndDeletingFirstStickerAndUpdatesWhenChosenStickerChanges() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val root = File(context.filesDir, "packs-custom-tray-lifecycle").apply { deleteRecursively() }
+        val repo = PackRepository(root)
+        val pack = repo.createPack("Lifecycle")
+
+        fun solidWebp(color: Int): ByteArray {
+            val bmp = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+            bmp.eraseColor(color)
+            val bytes = StickerCodec.encodeWebp(bmp)
+            bmp.recycle()
+            return bytes
+        }
+
+        repo.addSticker(pack.id, solidWebp(Color.RED), "first.webp")
+        repo.addSticker(pack.id, solidWebp(Color.GREEN), "second.webp")
+        val withThree = repo.addSticker(pack.id, solidWebp(Color.BLUE), "third.webp")!!
+
+        val chosen = PackExporter.setTrayFromSticker(repo, withThree, "second.webp")!!
+        assertEquals("second.webp", chosen.traySourceSticker)
+
+        // Editing the first sticker must not wipe or overwrite the user's chosen tray icon.
+        val afterEditFirst = repo.replaceSticker(pack.id, "first.webp", solidWebp(Color.YELLOW))!!
+        assertEquals("tray.png", afterEditFirst.trayImage)
+        assertEquals("second.webp", afterEditFirst.traySourceSticker)
+        val ensuredAfterEdit = PackExporter.ensureTray(context, repo, afterEditFirst)
+        val trayAfterEdit = BitmapFactory.decodeFile(repo.stickerFile(pack.id, ensuredAfterEdit.trayImage!!)!!.path)
+        assertTrue(Color.green(trayAfterEdit.getPixel(48, 48)) > 220)
+        assertTrue(Color.red(trayAfterEdit.getPixel(48, 48)) < 30)
+        trayAfterEdit.recycle()
+
+        // Deleting the first sticker must also preserve the chosen tray icon.
+        val afterDeleteFirst = repo.deleteSticker(pack.id, "first.webp")!!
+        assertEquals("tray.png", afterDeleteFirst.trayImage)
+        assertEquals("second.webp", afterDeleteFirst.traySourceSticker)
+        val ensuredAfterDeleteFirst = PackExporter.ensureTray(context, repo, afterDeleteFirst)
+        val trayAfterDeleteFirst = BitmapFactory.decodeFile(repo.stickerFile(pack.id, ensuredAfterDeleteFirst.trayImage!!)!!.path)
+        assertTrue(Color.green(trayAfterDeleteFirst.getPixel(48, 48)) > 220)
+        trayAfterDeleteFirst.recycle()
+
+        // Editing the chosen tray sticker itself invalidates the cached tray and refreshes it on export.
+        val afterEditChosen = repo.replaceSticker(pack.id, "second.webp", solidWebp(Color.MAGENTA))!!
+        assertNull(afterEditChosen.trayImage)
+        assertEquals("second.webp", afterEditChosen.traySourceSticker)
+        val ensuredAfterEditChosen = PackExporter.ensureTray(context, repo, afterEditChosen)
+        assertEquals("second.webp", ensuredAfterEditChosen.traySourceSticker)
+        val trayAfterEditChosen = BitmapFactory.decodeFile(repo.stickerFile(pack.id, ensuredAfterEditChosen.trayImage!!)!!.path)
+        assertTrue(Color.red(trayAfterEditChosen.getPixel(48, 48)) > 220)
+        assertTrue(Color.blue(trayAfterEditChosen.getPixel(48, 48)) > 220)
+        assertTrue(Color.green(trayAfterEditChosen.getPixel(48, 48)) < 30)
+        trayAfterEditChosen.recycle()
+
+        // Deleting the chosen tray sticker clears traySourceSticker and falls back to the remaining first sticker.
+        val afterDeleteChosen = repo.deleteSticker(pack.id, "second.webp")!!
+        assertNull(afterDeleteChosen.trayImage)
+        assertNull(afterDeleteChosen.traySourceSticker)
+        val ensuredFallback = PackExporter.ensureTray(context, repo, afterDeleteChosen)
+        val trayFallback = BitmapFactory.decodeFile(repo.stickerFile(pack.id, ensuredFallback.trayImage!!)!!.path)
+        assertTrue(Color.blue(trayFallback.getPixel(48, 48)) > 220)
+        assertTrue(Color.red(trayFallback.getPixel(48, 48)) < 30)
+        trayFallback.recycle()
+    }
 }

@@ -27,18 +27,20 @@ object PackExporter {
     /** Writes a PNG tray icon (96x96), matching the WhatsApp asset contract. */
     suspend fun ensureTray(context: Context, repo: PackRepository, pack: StickerPack): StickerPack =
         withContext(Dispatchers.IO) {
-            val first = repo.stickerFile(pack.id, pack.stickers.firstOrNull().orEmpty()) ?: return@withContext pack
+            val chosenSource = pack.traySourceSticker?.takeIf { it in pack.stickers }
+            val sourceName = chosenSource ?: pack.stickers.firstOrNull().orEmpty()
+            val source = repo.stickerFile(pack.id, sourceName) ?: return@withContext pack
             val existing = pack.trayImage?.let { repo.stickerFile(pack.id, it) }
             if (existing != null && existing.extension == "png" && existing.length() in 1..StickerCodec.MAX_ICON_BYTES &&
-                existing.lastModified() >= first.lastModified()
+                existing.lastModified() >= source.lastModified()
             ) return@withContext pack
-            val bitmap = BitmapFactory.decodeFile(first.path) ?: return@withContext pack
+            val bitmap = BitmapFactory.decodeFile(source.path) ?: return@withContext pack
             val tray = StickerRenderer.renderTray(bitmap)
             bitmap.recycle()
             val bytes = StickerCodec.encodePng(tray)
             tray.recycle()
             check(bytes.size <= StickerCodec.MAX_ICON_BYTES) { "Tray icon exceeds WhatsApp size limit" }
-            repo.setTrayImage(pack.id, bytes, "tray.png") ?: pack
+            repo.setTrayImage(pack.id, bytes, "tray.png", sourceSticker = chosenSource) ?: pack
         }
 
     /** Renders a chosen sticker as the pack's 96x96 WhatsApp PNG tray icon. */
@@ -51,7 +53,7 @@ object PackExporter {
             val bytes = StickerCodec.encodePng(tray)
             tray.recycle()
             if (bytes.size > StickerCodec.MAX_ICON_BYTES) return@withContext null
-            repo.setTrayImage(pack.id, bytes, "tray.png")
+            repo.setTrayImage(pack.id, bytes, "tray.png", sourceSticker = fileName)
         }
 
     /**
