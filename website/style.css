@@ -40,7 +40,7 @@ h1 strong {
   display: block; width: fit-content; transform: skewX(-9deg) scaleX(.84); transform-origin: left;
   font-family: "Arial Black", "Arial Narrow", system-ui, sans-serif; font-weight: 950;
 }
-h1 em { display: block; position: relative; font: italic 600 .81em/.95 var(--serif); letter-spacing: -.085em; }
+h1 em { display: block; width: fit-content; position: relative; font: italic 600 .75em/.95 var(--serif); letter-spacing: -.085em; }
 h1 em::after {
   content: ""; position: absolute; bottom: -.12em; right: .05em; width: 48%; height: .12em;
   border-top: .065em solid #abc51c; border-radius: 50%; transform: rotate(-4deg);
@@ -57,7 +57,7 @@ h1 em::after {
 .hero-art { position: absolute; inset: 0; pointer-events: none; }
 .hero-art img { position: absolute; height: auto; }
 .bench {
-  position: absolute; inset: 78% 0 0; background: url("assets/paper.webp"), linear-gradient(175deg, #b89f82, #f3e3ce 55%, #dac0a3);
+  position: absolute; inset: 78% 0 0; background: url("assets/paper.webp"), linear-gradient(175deg, #d1b99b, #f3e3ce 55%, #dac0a3);
   box-shadow: 0 -16px 36px #6d533329;
 }
 .hero-press { width: 44%; left: 31%; bottom: 3%; filter: drop-shadow(-10px 22px 17px #6049264c); }
@@ -78,6 +78,7 @@ h1 em::after {
   box-shadow: 0 -12px 65px #80664828;
 }
 .stage-press, .stage-phone, .ribbon, .traveler, .message { position: absolute; }
+.stage img { height: auto; }
 .stage-press { width: min(78%, 79svh); left: 2%; bottom: 9%; filter: drop-shadow(6px 16px 13px #62442748); }
 .stage-phone { width: min(42%, 44svh); left: 28%; bottom: 9%; filter: drop-shadow(12px 20px 13px #3c2d2255); transform: translateX(105%) rotate(12deg); opacity: 0; }
 .ribbon {
@@ -128,6 +129,7 @@ footer .brand { font-size: 1.2rem; }
   .hero-copy { margin: 0 var(--edge); }
   h1 { font-size: clamp(51px, 11.9vw, 84px); }
   h1 strong, h1 em { display: inline-block; }
+  h1 em { font-size: .81em; }
   h1 strong { margin-right: -.15em; }
   .hero-copy p { max-width: 19em; margin: 1em 0 .75em; }
   .hero-art { position: relative; height: clamp(230px, 72vw, 385px); margin-top: .25rem; }

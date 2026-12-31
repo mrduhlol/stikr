@@ -52,7 +52,7 @@ function render() {
   message.style.transform = `translate3d(${width * .15 * (1 - send)}px, ${height * .13 * (1 - send)}px, 0) rotate(${8 - 10 * send}deg)`;
 
   const x = .035 * peel + .12 * wrap - .305 * intoPhone + .415 * outToChat;
-  const y = -.28 * peel - .10 * wrap + .075 * intoPhone + .10 * outToChat - .14 * Math.sin(Math.PI * outToChat);
+  const y = -.28 * peel - .10 * wrap + .075 * intoPhone + .025 * outToChat - .14 * Math.sin(Math.PI * outToChat);
   traveler.style.transform = `translate3d(${width * x}px, ${height * y}px, 0) rotate(${-23 * peel + 17 * wrap - 16 * intoPhone + 20 * outToChat}deg) scale(${.87 + .27 * peel - .39 * intoPhone + .23 * outToChat})`;
 }
 
