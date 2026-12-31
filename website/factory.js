@@ -16,7 +16,7 @@ function ease(value) {
 
 const panels = Array.from({ length: 20 }, (_, index) => {
   const panel = document.createElement("span");
-  panel.textContent = ["?", "", "?", ""][index % 4];
+  panel.textContent = ["✦", "", "☺", ""][index % 4];
   ribbon.append(panel);
   return panel;
 });
