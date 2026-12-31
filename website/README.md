@@ -1,6 +1,6 @@
-﻿# Stikr Sticker Factory
+# Stikr Sticker Factory
 
-A standalone Android download site. The entry point is [index.html](index.html). The site uses local artwork, system fonts, plain CSS and browser JavaScript. There is no package install or build step.
+A standalone Android download site. The entry point is [index.html](index.html). The site uses local artwork, the self-hosted Anton Latin 400 face from @fontsource/anton 5.2.6 (see assets/anton-OFL.txt), system fonts, plain CSS and browser JavaScript. There is no package install or build step.
 
 ## Run and verify
 
