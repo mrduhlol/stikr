@@ -1,4 +1,4 @@
-﻿const story = document.querySelector("#factory");
+const story = document.querySelector("#factory");
 const stage = story.querySelector(".stage");
 const canvas = stage.querySelector("canvas");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -16,15 +16,32 @@ function seekVideo() {
   }
 }
 
-function drawVideo(progress) {
+let videoRequest;
+let videoUrl;
+
+async function drawVideo(progress) {
   targetProgress = progress;
-  if (!film.hasAttribute("src")) {
+  if (videoUrl) {
+    seekVideo();
+    return;
+  }
+  if (videoRequest) return;
+  // Local static servers may lack byte ranges. A small complete blob can seek both ways.
+  const request = new AbortController();
+  videoRequest = request;
+  try {
+    const response = await fetch(film.dataset.src, { signal: request.signal });
+    if (!response.ok) throw new Error("Video unavailable");
+    const blob = await response.blob();
+    if (request.signal.aborted || reduced.matches) return;
+    videoUrl = URL.createObjectURL(blob);
     film.poster = film.dataset.poster;
     film.preload = "auto";
-    film.src = film.dataset.src;
+    film.src = videoUrl;
     film.load();
+  } catch {
+    film.hidden = true;
   }
-  seekVideo();
 }
 
 film.addEventListener("loadedmetadata", seekVideo);
@@ -102,7 +119,11 @@ reduced.addEventListener("change", () => {
   if (reduced.matches) {
     canvas.hidden = true;
     film.hidden = true;
-    if (film.hasAttribute("src")) {
+    videoRequest?.abort();
+    videoRequest = undefined;
+    if (videoUrl) {
+      URL.revokeObjectURL(videoUrl);
+      videoUrl = undefined;
       film.removeAttribute("src");
       film.load();
     }
