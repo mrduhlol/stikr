@@ -11,9 +11,18 @@ python -m http.server 8765 --bind 127.0.0.1 --directory website
 node --check website/factory.js
 ```
 
-Open http://127.0.0.1:8765/. Check the artwork and Download for Android button at desktop and mobile widths. Follow Features and scroll through the press, Dial and chat in both directions. Drag the Dial or tab to its slider and use the arrow keys. Enable reduced motion in your OS or browser and refresh to see the static composition. Check the console and network panel for errors or unexpected requests. The page makes no third-party requests until a GitHub link is followed.
+Open http://127.0.0.1:8765/. Check the artwork and Download for Android button at desktop and mobile widths. Follow The press and scroll both ways through the six-second animation. At the middle frame, check for the extended paper. At the end, check for the sticker inside the green WhatsApp bubble. Test reduced motion with a reload and check that only the poster is loaded. Check the console and network panel for errors or unexpected requests.
 
-The production artwork is resized from the supplied transparent WebP layers and peeled-S icon. The motion uses CSS perspective and scroll-positioned raster layers. The Dial in the story is an interactive web illustration of an unreleased redesign.
+The supplied Blender GLB contains an animated camera and 15 clips. The page seeks all clips together using the absolute scroll position. The WebGL renderer is loaded on demand. The static poster covers reduced motion and unavailable rendering. The hero phone shows the upcoming Dial design.
+
+## Rebuilding the optional renderer bundle
+
+The repository includes the production bundle and Three.js MIT license. To regenerate assets/scene.js after changing src/scene.mjs, run these commands from website/ in a disposable checkout.
+
+```sh
+npm install --no-save --package-lock=false three@0.180.0 esbuild@0.25.10
+npx --no-install esbuild src/scene.mjs --bundle --format=esm --minify --outfile=assets/scene.js
+```
 
 ## Static hosting and APK updates
 

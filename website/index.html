@@ -15,7 +15,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="top" id="top">
     <a class="brand" href="#top"><img src="assets/mark.webp" width="28" height="34" alt="">Stikr</a>
-    <nav aria-label="Main navigation"><a href="#factory">Features</a><a class="nav-download" href="#download">Download</a></nav>
+    <nav aria-label="Main navigation"><a href="#factory">The press</a><a class="nav-download" href="#download">Download</a></nav>
   </header>
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
@@ -31,45 +31,27 @@
         <img class="hero-press" src="assets/press.webp" srcset="assets/press-small.webp 540w, assets/press.webp 940w" sizes="(max-width: 700px) 61vw, 46vw" width="940" height="1024" alt="" fetchpriority="high">
         <img class="hero-phone" src="assets/phone.webp" srcset="assets/phone-small.webp 329w, assets/phone.webp 665w" sizes="(max-width: 700px) 38vw, 26vw" width="665" height="1315" alt="Stikr’s upcoming Dial design shown on a black Android phone">
         <img class="hero-sticker" src="assets/sticker.webp" width="245" height="181" alt="">
-        <figcaption>Dial redesign preview</figcaption>
       </figure>
       <a class="tour" href="#factory">Inside the sticker factory <span aria-hidden="true">↓</span></a>
     </section>
 
     <section class="factory" id="factory" aria-label="Inside the Sticker Factory">
-      <div class="stage" aria-hidden="true">
-        <div class="backdrop"></div>
-        <img class="stage-press" src="assets/press.webp" srcset="assets/press-small.webp 540w, assets/press.webp 940w" sizes="(max-width: 700px) 64vw, 57vw" width="940" height="1024" alt="">
-        <div class="ribbon"></div>
-        <img class="stage-phone" src="assets/phone.webp" srcset="assets/phone-small.webp 329w, assets/phone.webp 665w" sizes="(max-width: 700px) 42vw, 28vw" width="665" height="1315" alt="">
-        <div class="message"><div class="chat-title"><span>★</span> Friends <small>WhatsApp</small></div>
-          <div class="chat-body">
-            <div class="incoming">You coming? <small>12:29</small></div>
-            <div class="reply"><i></i><small>12:30 <b>✓✓</b></small></div>
-          </div></div>
-        <img class="traveler" src="assets/sticker.webp" width="245" height="181" alt="">
+      <div class="stage">
+        <img src="assets/press-poster.webp" width="721" height="541" alt="The Stikr press rolls out a strip of stickers. One peels off and lands in a WhatsApp chat.">
+        <canvas hidden aria-hidden="true"></canvas>
       </div>
       <div class="chapters">
         <article class="chapter">
-          <span class="eyebrow">01 / The press</span>
+          <h2>Roll it.</h2>
+          <p>Start with a photo from your camera roll.</p>
+        </article>
+        <article class="chapter">
           <h2>Peel it.</h2>
-          <p>Start with a photo. Make a sticker for the reaction you can’t put into words.</p>
+          <p>Cut out the part that makes you laugh.</p>
         </article>
         <article class="chapter">
-          <span class="eyebrow">02 / Dial redesign preview</span>
-          <h2>Find your <em>reaction.</em></h2>
-          <p>Give the Dial a spin to explore four sample packs.</p>
-          <div class="dial-demo">
-            <div class="dial" aria-hidden="true"><div class="wheel"><span>☺</span><span>✷</span><span><img src="assets/sticker.webp" alt=""></span><span>✦</span></div><div class="hub"></div></div>
-            <label for="pack">Turn the Dial</label>
-            <input type="range" id="pack" min="0" max="3" value="2" step="1" aria-valuetext="Unhinged">
-            <output for="pack">03 / Unhinged</output>
-          </div>
-        </article>
-        <article class="chapter">
-          <span class="eyebrow">03 / Out into the chat</span>
           <h2>Send it.</h2>
-          <p>Bring your sticker packs to WhatsApp and drop the right reaction into the conversation.</p>
+          <p>Add your pack to WhatsApp and send your sticker.</p>
         </article>
       </div>
     </section>
@@ -79,6 +61,7 @@
       <h2 id="download-title">Make it <em>stick.</em></h2>
       <p>Get Stikr for Android and make your first sticker.</p>
       <a class="button" href="https://github.com/mrduhlol/stikr/releases/download/v0.7/stikr.apk"><span aria-hidden="true">↓</span> Download stable APK</a>
+      <p class="note">Dial arrives with the upcoming app update.</p>
       <small>v0.7 · Android 8.0+ · 11.3 MB</small>
     </section>
   </main>
