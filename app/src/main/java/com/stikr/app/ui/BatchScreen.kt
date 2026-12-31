@@ -125,7 +125,8 @@ private fun ProcessingScreen(state: BatchState, onCancel: () -> Unit) {
         ) {
             Spacer(Modifier.height(26.dp))
             StickerHeadline(text = state.title, fontSize = 32.sp)
-            Spacer(Modifier.height(30.dp))
+            Text("Sticker press", color = DialLime, style = MaterialTheme.typography.labelLarge)
+            StickerPress(state.saved)
             NeoCard(
                 modifier = Modifier.fillMaxWidth(),
                 padding = PaddingValues(24.dp),
@@ -145,11 +146,10 @@ private fun ProcessingScreen(state: BatchState, onCancel: () -> Unit) {
                         color = palette.muted,
                     )
                     NeoProgressBar(
-                        progress = if (state.total > 0) {
-                            (state.processed.toFloat() / state.total).coerceIn(0f, 1f)
-                        } else {
-                            0f
-                        },
+                        progress = androidx.compose.animation.core.animateFloatAsState(
+                            (state.processed.toFloat() / state.total.coerceAtLeast(1)).coerceIn(0f, 1f),
+                            label = "Photos processed",
+                        ).value,
                         contentDescription = "${state.processed} of ${state.total} photos processed",
                     )
                     if (state.processed > 0) {

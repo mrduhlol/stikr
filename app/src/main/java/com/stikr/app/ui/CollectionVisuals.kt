@@ -230,11 +230,11 @@ fun SlideExport(
     }
 
     val shape = RoundedCornerShape(32.dp)
-    val labelColor = Color(0xFFF0F6DD)
-    val thumbColor = if (active) Color(0xFFDEEDA2) else Color(0xFF646C5B)
+    val labelColor = if (active) DialCharcoal else DialCream
+    val thumbColor = if (active) DialCream else Color(0xFF646C5B)
     val progress = { if (travel > 0f) (position / travel).coerceIn(0f, 1f) else 0f }
     Box(modifier.fillMaxWidth().heightIn(min = 64.dp).neoGlass(
-        tint = Color(0xFF24342A),
+        tint = if (active) DialLime else DialCharcoal,
         shape = shape,
         enabled = active || busy,
         focusColor = if (focused && active) labelColor else Color.Unspecified,
@@ -272,8 +272,8 @@ fun SlideExport(
                 onDragCancel = { reset(animate = true) },
                 onDragEnd = {
                     val confirmed = slideConfirmed(position, travel)
-                    reset(animate = !confirmed)
                     if (confirmed) latestConfirm()
+                    reset(animate = true)
                 },
             )
         }, contentAlignment = Alignment.Center) {
@@ -338,6 +338,7 @@ fun SlideExport(
             Modifier.align(Alignment.CenterEnd)
                 .graphicsLayer { alpha = (1f - progress() * .92f).coerceIn(0f, 1f) }
                 .padding(end = 17.dp).size(24.dp),
+            color = labelColor,
         )
         Box(
             Modifier.align(Alignment.CenterStart)
@@ -345,7 +346,16 @@ fun SlideExport(
                 .size(52.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Color(0xFF263113))
+            val ticket = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 4.dp)
+            Box(
+                Modifier.size(43.dp).graphicsLayer {
+                    rotationZ = if (reducedMotion) 0f else -18f * progress() * if (rtl) -1f else 1f
+                    translationY = if (reducedMotion) 0f else -size.height * .12f * progress()
+                }.background(if (active) DialCream else Color(0xFF646C5B), ticket),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = DialCharcoal)
+            }
         }
     }
 }
@@ -358,55 +368,24 @@ fun PackAddedCelebration(pack: StickerPack, onFinished: () -> Unit) {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
     val arrival = remember(pack.id) { Animatable(if (reduced) 1f else 0f) }
-    val confirmation = remember(pack.id) { Animatable(if (reduced) 1f else 0f) }
     val finish by rememberUpdatedState(onFinished)
     LaunchedEffect(pack.id) {
-        if (!reduced) {
-            arrival.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
-            confirmation.animateTo(1f, tween(200))
-        }
-        delay(1600)
+        if (!reduced) arrival.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+        delay(2200)
+        if (!reduced) arrival.animateTo(0f, tween(160))
         finish()
     }
-    BoxWithConstraints(
-        Modifier.fillMaxSize().background(Color(0xED0C0E0D)).safeDrawingPadding(),
-        contentAlignment = Alignment.Center,
+    Row(
+        Modifier.graphicsLayer {
+            translationY = -20.dp.toPx() * (1f - arrival.value)
+            alpha = arrival.value
+        }.background(DialLime, RoundedCornerShape(22.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Bound both axes: the collectible must leave room for the outcome on short phones.
-        val cardWidth = minOf(252.dp, maxWidth * .66f, (maxHeight - 180.dp).coerceAtLeast(0.dp) / 1.95f)
-        val travel = with(LocalDensity.current) { maxHeight.toPx() }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 20.dp),
-        ) {
-            Text(
-                "Pack added", style = MaterialTheme.typography.headlineMedium,
-                color = Color(0xFFF3F7E9),
-                modifier = Modifier.padding(bottom = 24.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            Box(Modifier.width(cardWidth).graphicsLayer {
-                // A bottom-hinged reveal, rather than a full sideways turntable spin.
-                transformOrigin = TransformOrigin(.5f, 1f)
-                rotationX = -78f * (1f - arrival.value)
-                translationY = travel * (1f - arrival.value)
-                alpha = arrival.value
-                cameraDistance = 16f * density
-            }) {
-                PackCollectionCard(pack)
-            }
-            Row(
-                Modifier.padding(top = 24.dp).graphicsLayer { alpha = confirmation.value },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    Modifier.size(36.dp).background(Color(0xFFD3EF76), RoundedCornerShape(18.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Filled.Check, null, Modifier.size(23.dp), tint = Color(0xFF263113))
-                }
-                Text("Added to WhatsApp", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE1EBCD))
-            }
-        }
+        Icon(Icons.Filled.Check, null, Modifier.size(20.dp), tint = DialCharcoal)
+        Text("Added to WhatsApp", style = MaterialTheme.typography.labelLarge, color = DialCharcoal)
     }
 }

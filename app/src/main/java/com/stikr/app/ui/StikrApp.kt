@@ -17,6 +17,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
@@ -457,7 +458,11 @@ fun StikrApp(
             onDismiss = { restoreUri = null },
             onConfirm = { restoreUri = null; viewModel.restoreLocalBackup(android.net.Uri.parse(selected)) },
         ) }
-        celebration?.let { pack -> PackAddedCelebration(pack) { celebration = null } }
+        celebration?.let { pack ->
+            Box(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 12.dp)) {
+                PackAddedCelebration(pack) { celebration = null }
+            }
+        }
     }
 
     // The editor owns its own back press — it asks before dropping a picked

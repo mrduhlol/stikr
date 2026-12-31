@@ -114,7 +114,8 @@ fun HomeScreen(
     val root=File(LocalContext.current.filesDir,"packs")
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris -> if(uris.isNotEmpty()) onStartBatch(pendingTitle,pendingAuthor,uris,pendingRemoveBackground) }
     val bars=WindowInsets.safeDrawing.asPaddingValues()
-    val backdrop = remember { HomeGlassBackdrop() }
+    val dialVisible = libraryTab == HomeLibraryTab.Packs && normal.isNotEmpty()
+    val backdrop = remember(dialVisible) { HomeGlassBackdrop(neutral = dialVisible) }
     Box(
         Modifier.fillMaxSize()
             .homeGlassBackdrop(backdrop)
@@ -161,7 +162,7 @@ fun HomeScreen(
                 ) {
                     Text(
                         "Your collection",
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = if (dialVisible) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = palette.ink,
                         modifier = Modifier.weight(1f),
@@ -292,15 +293,17 @@ fun HomeScreen(
                         HomeRecentPack(recentPack.name) { onOpenPack(recentPack.id) }
                     }
                 }
-                items(matchingPacks, key = { it.id }) { pack ->
-                    HomePackCard(
-                        pack = pack,
-                        pinned = pinnedPackId == pack.id,
-                        onOpen = { onOpenPack(pack.id) },
-                        onActions = if (hasPackActions) { { packMenuId = pack.id } } else null,
-                        coverModifier = packCoverModifier(pack.id),
-                    )
-                }
+                if (matchingPacks.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "pack-dial") {
+                        PackDial(
+                            packs = matchingPacks,
+                            root = root,
+                            onOpen = onOpenPack,
+                            onOptions = if (hasPackActions) { id -> packMenuId = id } else null,
+                            pinnedId = pinnedPackId,
+                            coverModifier = packCoverModifier,
+                        )
+                    }
                 }
                 if (matchingPacks.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "empty-packs") {
@@ -310,6 +313,7 @@ fun HomeScreen(
                             modifier = Modifier.padding(vertical = 24.dp)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                         )
+                    }
                 }
             }
         }

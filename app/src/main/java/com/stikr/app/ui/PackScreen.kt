@@ -136,7 +136,7 @@ fun PackScreen(
     ) { insets ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 88.dp),
-            modifier = Modifier.fillMaxSize().collectionBackground().padding(insets),
+            modifier = Modifier.fillMaxSize().background(DialCharcoal).padding(insets),
             contentPadding = PaddingValues(
                 start = NeoDimens.gutter,
                 end = NeoDimens.gutter,
@@ -160,8 +160,10 @@ fun PackScreen(
                 )
             }
 
-            item(span = { GridItemSpan(maxLineSpan) }, key = "thumbnail") {
-                PackHeader(pack, dir, onThumbnail, coverModifier)
+            if (count == 0) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "thumbnail") {
+                    PackHeader(pack, dir, onThumbnail, coverModifier)
+                }
             }
 
             if (importing) {
@@ -188,35 +190,16 @@ fun PackScreen(
                 return@LazyVerticalGrid
             }
 
-            item(span = { GridItemSpan(maxLineSpan) }, key = "header", contentType = "header") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "Stickers",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = palette.ink,
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
-                    Text(
-                        "$count of ${PackRepository.MAX_WHATSAPP_STICKERS}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.muted,
-                    )
-                }
-            }
-            itemsIndexed(pack.stickers, key = { _, name -> name }, contentType = { _, _ -> "sticker" }) { index, fileName ->
-                StickerTile(
-                    file = dir.resolve(fileName),
-                    number = index + 1,
-                    onClick = { openSticker = fileName },
-                )
+            item(span = { GridItemSpan(maxLineSpan) }, key = "reel") {
+                StickerReel(pack, dir, { openSticker = it }, onEditSticker, onDuplicateSticker, { confirmSticker = it }, coverModifier)
             }
             if (!full && !importing) {
-                item(key = "add", contentType = "add") {
-                    AddTile(onClick = pickPhotos)
+                item(span = { GridItemSpan(maxLineSpan) }, key = "add") {
+                    TextButton(onClick = pickPhotos, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Add, contentDescription = null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Add photos")
+                    }
                 }
             }
         }
@@ -396,7 +379,7 @@ private fun TopBar(pack: StickerPack, onBack: () -> Unit, onRename: () -> Unit,
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         NeoIconButton(onClick = onBack, icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", shadow = 0.dp)
-        Text("Pack details", style = MaterialTheme.typography.labelLarge, color = palette.muted,
+        Text(pack.name, style = MaterialTheme.typography.labelLarge, color = palette.muted,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
         if (pack.stickers.isNotEmpty()) {
             TextButton(
@@ -506,40 +489,6 @@ private fun StickerTile(file: File, number: Int, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun AddTile(onClick: () -> Unit) {
-    val palette = Neo.palette
-    NeoCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(1f),
-        fill = palette.cherry,
-        shape = NeoShapes.tile,
-        shadow = 0.dp,
-        borderWidth = 1.dp,
-        onClick = onClick,
-        onClickLabel = "Add photos",
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = null,
-                    tint = palette.onCherry,
-                    modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Add photos",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.onCherry,
-                )
-            }
-        }
-    }
-}
-
-/** Three blank, tilted sticker slots waiting to be filled. */
 @Composable
 private fun EmptyArt() {
     val palette = Neo.palette
