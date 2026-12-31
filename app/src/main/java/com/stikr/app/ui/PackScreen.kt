@@ -243,6 +243,7 @@ fun PackScreen(
             StickerSheet(
                 file = dir.resolve(fileName),
                 number = number,
+                animated = pack.animated,
                 onDismiss = { openSticker = null },
                 onEdit = {
                     openSticker = null
@@ -584,6 +585,7 @@ private fun EmptyArt() {
 private fun StickerSheet(
     file: File,
     number: Int,
+    animated: Boolean,
     onDismiss: () -> Unit,
     onShare: () -> Unit,
     onEdit: () -> Unit,
@@ -611,7 +613,7 @@ private fun StickerSheet(
                     .padding(16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                StickerImage(file = file, contentDescription = "Sticker $number", modifier = Modifier.fillMaxSize())
+                StickerPreview(file, "Sticker $number", Modifier.fillMaxSize(), animated)
             }
             Spacer(Modifier.height(16.dp))
             NeoButton(

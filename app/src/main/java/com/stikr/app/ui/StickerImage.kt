@@ -2,12 +2,20 @@ package com.stikr.app.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.drawable.Animatable
+import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
 import android.util.LruCache
+import android.widget.ImageView
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -16,12 +24,62 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileTime
+
+@Composable
+internal fun StickerPreview(file: File, contentDescription: String, modifier: Modifier, animated: Boolean) {
+    if (!animated || Build.VERSION.SDK_INT < 28) {
+        StickerImage(file, contentDescription, modifier)
+        return
+    }
+
+    key(file) {
+        val drawable by produceState<Drawable?>(null) {
+            value = withContext(Dispatchers.IO) { decodeAnimatedPreview(file) }
+        }
+        val preview = drawable
+        if (preview == null) {
+            StickerImage(file, contentDescription, modifier)
+        } else {
+            val animation = preview as Animatable
+            AndroidView(
+                factory = { context ->
+                    ImageView(context).apply {
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        setImageDrawable(preview)
+                    }
+                },
+                modifier = modifier,
+                onRelease = { view ->
+                    animation.stop()
+                    view.setImageDrawable(null)
+                },
+                update = { view -> view.contentDescription = contentDescription },
+            )
+            LifecycleStartEffect(animation) {
+                animation.start()
+                onStopOrDispose { animation.stop() }
+            }
+        }
+    }
+}
+
+@RequiresApi(28)
+internal fun decodeAnimatedPreview(file: File): AnimatedImageDrawable? = try {
+    val source = ImageDecoder.createSource(ByteBuffer.wrap(file.readBytes()))
+    ImageDecoder.decodeDrawable(source) as? AnimatedImageDrawable
+} catch (_: IOException) {
+    null
+}
 
 /** Loads a sticker file off disk at the displayed size, with no I/O in composition. */
 @Composable

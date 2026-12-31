@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -17,6 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.Base64
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -59,6 +61,22 @@ class StickerImageTest {
         assertEquals(Color.RED, first.getPixel(0, 0))
         file.delete()
         assertNull(StickerThumbnails.load(file, 100))
+    }
+
+    @Test
+    fun decodesAnimatedWebpAndFallsBackForStaticOrUnreadableFiles() {
+        val animated = temp.newFile("animated.webp")
+        // Two generated 16px solid-color frames, red then blue.
+        animated.writeBytes(Base64.getDecoder().decode(
+            "UklGRsQAAABXRUJQVlA4WAoAAAACAAAADwAADwAAQU5JTQYAAAAAAAAAAABBTk1GSgAAAAAAAAAAAA8AAA8AAGQAAAJWUDggMgAAADABAJ0BKhAAEAABQCYloAADcAD+8ut///mwP/bz/wR6Af//0uD//pcH//S4P/SkAAAAQU5NRkYAAAAAAAAAAAAPAAAPAABkAAAAVlA4IC4AAAA0AQCdASoQABAAAAAmJaAAA3AA/vtV4///S4P/+lwf/9Lg/9Lg//rV5Vesq6AA",
+        ))
+        val drawable = requireNotNull(decodeAnimatedPreview(animated))
+        assertEquals(16, drawable.intrinsicWidth)
+
+        val static = temp.newFile("static.png")
+        write(static, Color.RED)
+        assertNull(decodeAnimatedPreview(static))
+        assertNull(decodeAnimatedPreview(temp.newFile("invalid.webp")))
     }
 
     @Test
