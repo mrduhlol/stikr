@@ -13,7 +13,7 @@ node --check website/factory.js
 
 Open http://127.0.0.1:8765/. Check the artwork and Download for Android button at desktop and mobile widths. Follow The press and scroll both ways through the six-second animation. At the middle frame, check for the extended paper. At the end, check for the sticker inside the green WhatsApp bubble. Test reduced motion with a reload and check that only the poster is loaded. Check the console and network panel for errors or unexpected requests.
 
-The supplied Blender GLB contains an animated camera and 15 clips. The page seeks all clips together using the absolute scroll position. The WebGL renderer is loaded on demand. The static poster covers reduced motion and unavailable rendering. The hero phone shows the upcoming Dial design.
+The supplied Blender GLB contains an animated camera and 15 clips. The page seeks all clips together using the absolute scroll position. The WebGL renderer is loaded on demand. If WebGL 2 is unavailable, a silent 73-frame Blender MP4 seeks from 0 to 6 seconds. Disable WebGL and reload to check the video in both directions. Reduced motion uses the static poster and skips both animation assets. The hero phone shows the upcoming Dial design.
 
 ## Rebuilding the optional renderer bundle
 
