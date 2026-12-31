@@ -25,9 +25,14 @@ import java.nio.file.attribute.FileTime
 
 /** Loads a sticker file off disk at the displayed size, with no I/O in composition. */
 @Composable
-fun StickerImage(file: File?, contentDescription: String?, modifier: Modifier = Modifier) {
+fun StickerImage(
+    file: File?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentVersion: Long = 0L,
+) {
     var targetSize by remember(file) { mutableIntStateOf(0) }
-    val bitmap by produceState<Bitmap?>(initialValue = null, file, targetSize) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, file, targetSize, contentVersion) {
         value = null
         if (file != null && targetSize > 0) {
             value = withContext(Dispatchers.IO) { StickerThumbnails.load(file, targetSize) }

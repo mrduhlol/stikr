@@ -12,6 +12,7 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -38,7 +39,7 @@ private data class GlassScene(val origin: Offset, val size: Size)
 
 private val GlassBackdropTexture by lazy(::makeGlassBackdrop)
 
-internal class HomeGlassBackdrop {
+internal class HomeGlassBackdrop(val neutral: Boolean = false) {
     val texture: Bitmap get() = GlassBackdropTexture
     private var scene by mutableStateOf(GlassScene(Offset.Zero, Size.Zero))
 
@@ -55,7 +56,7 @@ internal class HomeGlassBackdrop {
 }
 
 internal fun Modifier.homeGlassBackdrop(backdrop: HomeGlassBackdrop): Modifier =
-    onGloballyPositioned { coordinates ->
+    if (backdrop.neutral) background(DialCharcoal) else onGloballyPositioned { coordinates ->
         val width = coordinates.size.width.toFloat()
         backdrop.place(coordinates.positionInRoot(), glassSceneSize(width, coordinates.size.height.toFloat()))
     }.drawWithCache {
@@ -70,6 +71,11 @@ private fun glassSceneSize(width: Float, height: Float) =
 
 @Composable
 internal fun Modifier.homeGlassLens(backdrop: HomeGlassBackdrop, tint: Color): Modifier {
+    if (backdrop.neutral) {
+        return background(Brush.verticalGradient(listOf(Color(0xFF35342E), DialCharcoal)), CircleShape)
+            .background(tint, CircleShape)
+            .border(1.dp, DialCream.copy(alpha = .23f), CircleShape)
+    }
     var position by remember(backdrop) { mutableStateOf(Offset.Zero) }
     val lens = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         remember(backdrop, tint) { createLens(backdrop.texture, tint) }

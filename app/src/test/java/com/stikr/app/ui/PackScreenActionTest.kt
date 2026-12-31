@@ -25,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w400dp-h880dp-xxhdpi")
 class PackScreenActionTest : ScreenRenderHarness() {
     @Test
-    fun thumbnailAndBottomExportWorkWithoutCachedWhatsAppDetection() {
+    fun stickerPlateAndBottomExportWorkWithoutCachedWhatsAppDetection() {
         var exported = false
         val pack = packFixture(count = 3)
         compose.setContent {
@@ -35,7 +35,7 @@ class PackScreenActionTest : ScreenRenderHarness() {
             }
         }
         settle()
-        val thumbnail = compose.onNodeWithContentDescription("My stickers thumbnail").assertIsDisplayed()
+        val thumbnail = compose.onNodeWithContentDescription("Sticker 1").assertIsDisplayed()
         val action = compose.onNodeWithContentDescription("Slide to add to WhatsApp").assertIsDisplayed().assertIsEnabled()
         assertTrue(action.fetchSemanticsNode().boundsInRoot.top > thumbnail.fetchSemanticsNode().boundsInRoot.bottom)
         action.performTouchInput { swipe(Offset(10f, centerY), Offset(width - 10f, centerY)) }

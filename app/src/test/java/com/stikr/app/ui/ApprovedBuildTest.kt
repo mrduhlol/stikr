@@ -20,7 +20,7 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk=[34],qualifiers="w400dp-h880dp-xxhdpi")
 class ApprovedBuildTest : ScreenRenderHarness() {
-    @Test fun nativePackShowsNameAndEditableThumbnailAboveStickers() {
+    @Test fun nativePackShowsStickerReelAndKeepsThumbnailEditingInMenu() {
         val pack=packFixture(name="Little reactions",count=10).copy(author="Abhishek",thumbnailImage="thumbnail.png",serialNumber=1,displayId="86483904")
         val image=BitmapFactory.decodeResource(context.resources,R.drawable.tour_preview_cover)
         File(context.filesDir,"packs/${pack.id}/thumbnail.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG,100,it) }
@@ -40,14 +40,38 @@ class ApprovedBuildTest : ScreenRenderHarness() {
         settle()
         compose.onNodeWithText("Pack edit").assertIsDisplayed()
         compose.onNodeWithText("Little reactions").assertIsDisplayed()
-        val thumbnail = compose.onNodeWithContentDescription("Little reactions thumbnail").assertIsDisplayed()
         val sticker = compose.onNodeWithContentDescription("Sticker 1").assertIsDisplayed()
-        assertTrue(thumbnail.fetchSemanticsNode().boundsInRoot.bottom < sticker.fetchSemanticsNode().boundsInRoot.top)
-        compose.onNodeWithText("01").assertDoesNotExist()
-        thumbnail.performClick()
+        val reel = compose.onNodeWithText("1 / 10  ·  Static").assertIsDisplayed()
+        assertTrue(sticker.fetchSemanticsNode().boundsInRoot.bottom < reel.fetchSemanticsNode().boundsInRoot.top)
+        compose.onNodeWithContentDescription("Pack options").performClick()
+        compose.onNodeWithText("Edit thumbnail").performClick()
         assertTrue(openedThumbnail)
         capture("approved-pack-native")
     }
+    @Test fun dialButtonsSelectPackAndPreviewOpensIt() {
+        val first = packFixture(id = "first", name = "First")
+        val second = packFixture(id = "second", name = "Second")
+        var opened: String? = null
+        compose.setContent {
+            StikrTheme {
+                HomeScreen(
+                    packs = listOf(first, second),
+                    onOpenPack = { opened = it },
+                    onCreatePack = {},
+                    onMakeSticker = {},
+                    onStartBatch = { _, _, _, _ -> },
+                    onShowTour = {},
+                )
+            }
+        }
+        compose.onNodeWithText("1 / 2  ·  Static").assertIsDisplayed()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("2 / 2  ·  Static").assertIsDisplayed()
+        compose.onNodeWithText("Second").performClick()
+        assertEquals("second", opened)
+        capture("approved-home-dial")
+    }
+
     @Test fun editorPinchRotateAndSaveOnlyAreRealInteractions() {
         val image=BitmapFactory.decodeResource(context.resources,R.drawable.tour_reaction_shock)
         val style=mutableStateOf(StickerRenderer.Style(caption="No thoughts.",captionX=.5f,captionY=.5f,captionSize=60,captionFont="condensed"))
