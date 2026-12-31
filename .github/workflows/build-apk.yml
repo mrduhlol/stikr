@@ -84,5 +84,14 @@ jobs:
           if ! gh release view "$TAG" > /dev/null 2>&1; then
             gh release create "$TAG" --title "$TAG" --generate-notes --latest
           fi
-          gh release upload "$TAG" stikr.apk --clobber
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BADGING=$("$SDK_ROOT/build-tools/34.0.0/aapt" dump badging stikr.apk)
+          CODE=$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" <<< "$BADGING")
+          MIN_SDK=$(sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p" <<< "$BADGING")
+          PACKAGE=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$BADGING")
+          [[ "$CODE" =~ ^[0-9]+$ && "$MIN_SDK" =~ ^[0-9]+$ && "$PACKAGE" == com.stikr.app ]]
+          jq -n --arg tag "$TAG" --arg packageName "$PACKAGE" \
+            --argjson versionCode "$CODE" --argjson minSdk "$MIN_SDK" \
+            '{tag:$tag,packageName:$packageName,versionCode:$versionCode,minSdk:$minSdk}' > stikr-version.json
+          gh release upload "$TAG" stikr.apk stikr-version.json --clobber
           gh release edit "$TAG" --title "$TAG" --latest

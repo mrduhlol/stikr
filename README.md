@@ -22,6 +22,12 @@ New in v0.7: a custom MD3E-inspired design system with expressive shapes, spring
 refined glass surfaces, interactive jewel-case pack covers, shared pack archive support, and
 broader layout, accessibility, and RTL polish.
 
+Stikr checks GitHub for stable updates when opened, at most once per day. The
+versioned release workflow publishes the version code and minimum Android SDK
+alongside the signed APK. Older releases without this metadata are skipped.
+The update prompt opens the GitHub release page. Android verifies the APK
+signature when installing it over an existing copy.
+
 ## Features
 
 - Create individual stickers or turn multiple photos into packs.

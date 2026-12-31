@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
             }
             StikrTheme(darkTheme = dark, amoled = mode == AppearanceMode.AMOLED) {
                 StikrApp(appearanceMode = mode, onAppearanceChange = settings::select)
+                ForegroundUpdatePrompt()
             }
         }
     }
