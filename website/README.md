@@ -11,18 +11,13 @@ python -m http.server 8765 --bind 127.0.0.1 --directory website
 node --check website/factory.js
 ```
 
-Open http://127.0.0.1:8765/. Check the artwork and Download for Android button at desktop and mobile widths. Follow The press and scroll both ways through the six-second animation. At the middle frame, check for the extended paper. At the end, check for the sticker inside the green WhatsApp bubble. Test reduced motion with a reload and check that only the poster is loaded. Check the console and network panel for errors or unexpected requests.
+Open http://127.0.0.1:8765/. Check the artwork and Download for Android button at desktop and mobile widths. Scroll within the pinned hero. Check the rollers and paper feed, the peel around 49% to 56.5%, and the handoff to the phone at 93%. Scroll back to the beginning. The starting artwork should return and the press and phone should keep their positions. Check The press, Download and Back to top links. With reduced motion enabled before loading, check that the original hero is static and the browser skips the motion assets.
 
-The supplied Blender GLB contains an animated camera and 15 clips. The page seeks all clips together using the absolute scroll position. The WebGL renderer is loaded on demand. If WebGL 2 is unavailable, a silent 73-frame Blender MP4 seeks from 0 to 6 seconds. Disable WebGL and reload to check the video in both directions. Reduced motion uses the static poster and skips both animation assets. The hero phone shows the upcoming Dial design.
+## Artwork and motion
 
-## Rebuilding the optional renderer bundle
+The original transparent hero layers stay in place. The local assets/motion/manifest.json maps 37 timeline samples to 23 transparent press patches. The player decodes the complete set before enabling the pinned scroll area. It transforms the sticker destination from the phone's local coordinates into the hero's coordinate system, then replaces the flying sticker with the finished screen on landing. If an image fails to decode, the static page and direct APK links remain available.
 
-The repository includes the production bundle and Three.js MIT license. To regenerate assets/scene.js after changing src/scene.mjs, run these commands from website/ in a disposable checkout.
-
-```sh
-npm install --no-save --package-lock=false three@0.180.0 esbuild@0.25.10
-npx --no-install esbuild src/scene.mjs --bundle --format=esm --minify --outfile=assets/scene.js
-```
+The editable Blender composite, source artwork, generation scripts and verification files are in [docs/source/exact-art-source.zip](../docs/source/exact-art-source.zip), outside the served website. The production site needs only the HTML, CSS, JS and assets listed below.
 
 ## Static hosting and APK updates
 

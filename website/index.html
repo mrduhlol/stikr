@@ -11,51 +11,36 @@
   <link rel="stylesheet" href="style.css">
   <script src="factory.js" defer></script>
 </head>
-<body>
+<body id="top">
   <a class="skip" href="#main">Skip to content</a>
-  <header class="top" id="top">
-    <a class="brand" href="#top"><img src="assets/mark.webp" width="28" height="34" alt="">Stikr</a>
-    <nav aria-label="Main navigation"><a href="#factory">The press</a><a class="nav-download" href="#download">Download</a></nav>
-  </header>
   <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title"><strong>React</strong><em>with style.</em></h1>
-        <p>Turn everyday moments into stickers you’ll actually use.</p>
-        <a class="button" href="https://github.com/mrduhlol/stikr/releases/download/v0.7/stikr.apk"><span aria-hidden="true">↓</span> Download for Android</a>
-        <small>Stable Android APK</small>
-      </div>
-      <figure class="hero-art">
-        <div class="bench"></div>
-        <div class="proofs" aria-hidden="true"></div>
-        <img class="hero-press" src="assets/press.webp" srcset="assets/press-small.webp 540w, assets/press.webp 940w" sizes="(max-width: 700px) 61vw, 46vw" width="940" height="1024" alt="" fetchpriority="high">
-        <img class="hero-phone" src="assets/phone.webp" srcset="assets/phone-small.webp 329w, assets/phone.webp 665w" sizes="(max-width: 700px) 38vw, 26vw" width="665" height="1315" alt="Stikr’s upcoming Dial design shown on a black Android phone">
-        <img class="hero-sticker" src="assets/sticker.webp" width="245" height="181" alt="">
-      </figure>
-      <a class="tour" href="#factory">Inside the sticker factory <span aria-hidden="true">↓</span></a>
-    </section>
+    <div class="story">
+      <div class="pin">
+        <header class="top">
+          <a class="brand" href="#top"><img src="assets/mark.webp" width="28" height="34" alt="">Stikr</a>
+          <nav aria-label="Main navigation"><a href="#factory">The press</a><a class="nav-download" href="#download">Download</a></nav>
+        </header>
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <h1 id="hero-title"><strong>React</strong><em>with style.</em></h1>
+            <p>Turn everyday moments into stickers you’ll actually use.</p>
+            <a class="button" href="https://github.com/mrduhlol/stikr/releases/download/v0.7/stikr.apk"><span aria-hidden="true">↓</span> Download for Android</a>
+            <small>Stable Android APK</small>
+          </div>
+          <figure class="hero-art">
+            <div class="bench"></div>
+            <div class="proofs" aria-hidden="true"></div>
+            <img class="hero-press" src="assets/press.webp" srcset="assets/press-small.webp 540w, assets/press.webp 940w" sizes="(max-width: 700px) 61vw, 46vw" width="940" height="1024" alt="" fetchpriority="high">
+            <img class="hero-phone" src="assets/phone.webp" srcset="assets/phone-small.webp 329w, assets/phone.webp 665w" sizes="(max-width: 700px) 38vw, 26vw" width="665" height="1315" alt="Stikr’s upcoming Dial design shown on a black Android phone">
+            <img class="hero-sticker" src="assets/sticker.webp" width="245" height="181" alt="">
+            <canvas class="patch" aria-hidden="true"></canvas>
+          </figure>
+          <a class="tour" href="#factory">Inside the sticker factory <span aria-hidden="true">↓</span></a>
+        </section>
 
-    <section class="factory" id="factory" aria-label="Inside the Sticker Factory">
-      <div class="stage">
-        <img src="assets/press-poster.webp" width="721" height="541" alt="The Stikr press rolls out a strip of stickers. One peels off and lands in a WhatsApp chat.">
-        <canvas hidden aria-hidden="true"></canvas>
-        <video hidden muted playsinline preload="none" aria-hidden="true" data-frames="73" data-src="assets/stikr-press-fallback.mp4" data-poster="assets/stikr-press-fallback-poster.webp"></video>
       </div>
-      <div class="chapters">
-        <article class="chapter">
-          <h2>Roll it.</h2>
-          <p>Start with a photo from your camera roll.</p>
-        </article>
-        <article class="chapter">
-          <h2>Peel it.</h2>
-          <p>Cut out the part that makes you laugh.</p>
-        </article>
-        <article class="chapter">
-          <h2>Send it.</h2>
-          <p>Add your pack to WhatsApp and send your sticker.</p>
-        </article>
-      </div>
-    </section>
+      <div id="factory" aria-hidden="true"></div>
+    </div>
 
     <section class="download" id="download" aria-labelledby="download-title">
       <img src="assets/mark.webp" width="79" height="96" alt="">

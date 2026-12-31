@@ -79,22 +79,21 @@ h1 em::after {
 }
 .tour { position: absolute; bottom: 15px; font-size: .72rem; font-weight: 700; }
 .tour { left: var(--edge); text-underline-offset: 4px; }
-.factory {
-  display: grid; grid-template-columns: 30% 70%; position: relative;
-  margin: 0 12px; background: url("assets/paper.webp"), #e8d9c5; border-radius: 22px;
-}
-.stage {
-  grid-column: 2; grid-row: 1; position: sticky; top: 0; align-self: start;
-  height: 100svh; overflow: hidden; border-radius: 22px; background: radial-gradient(ellipse at 50% 68%, #fffaf0, #e8ddca 59%, #c5b59f);
-}
-.stage img:has(+ canvas:not([hidden])) { visibility: hidden; }
-.stage img, .stage canvas, .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.story { position: relative; }
+.pin { display: flow-root; }
+.story.active::after { content: ""; display: block; height: 165svh; }
+.active .pin { position: sticky; top: 0; }
+#factory { position: absolute; top: 0; }
+.active #factory { top: 82svh; }
+.patch, .screen, .actor { position: absolute; pointer-events: none; }
+.patch, .hero-art .screen, .hero-art .actor { max-width: none; }
+.hero-art .actor { top: 0; left: 0; will-change: transform; }
+.hero-art .screen { will-change: opacity; }
+.story:not(.active) :is(.patch, .screen, .actor), .hero-art [hidden] { display: none; }
 .download .note { font: .9rem/1.4 system-ui, sans-serif; margin: 1.25rem auto 0; }
-.chapters { grid-column: 1; grid-row: 1; }
-.chapter { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: start; padding: 2rem clamp(18px, 3.7vw, 64px); }
 h2 { font-size: clamp(39px, 5.7vw, 96px); line-height: .93; font-family: Anton, Impact, sans-serif; font-weight: 400; letter-spacing: -.03em; margin: .25em 0; line-height: 1.06; }
 h2 em { font-family: var(--serif); font-weight: 500; letter-spacing: -.075em; }
-.chapter p, .download p { font: clamp(18px, 2vw, 26px)/1.24 var(--serif); max-width: 25ch; }
+.download p { font: clamp(18px, 2vw, 26px)/1.24 var(--serif); max-width: 25ch; }
 .download { text-align: center; margin: 12px; padding: clamp(54px, 9vw, 130px) 16px; border-radius: 22px; background: url("assets/paper.webp"), radial-gradient(ellipse at 50% 0%, #374021, #1a1b15 66%); color: var(--paper); }
 .download img { margin: auto; object-fit: contain; }
 .download h2 { font-size: clamp(52px, 9vw, 132px); }
@@ -118,15 +117,12 @@ footer .brand { font-size: 1.2rem; }
   .hero-phone { width: min(37%, 195px); right: 5%; bottom: 4%; }
   .hero-sticker { width: 17%; top: 13%; left: 48%; }
   .tour { bottom: 20px; font-size: .65rem; }
-  .factory { display: block; margin: 0 7px; }
-  .stage { height: min(76vw, 53svh); z-index: 1; border-radius: 18px; }
-  .chapter { min-height: 74svh; justify-content: start; padding: 9svh var(--edge) 2rem; }
-  .chapter p { max-width: 32ch; }
   .download { margin: 7px; }
 }
 @media (max-width: 465px) { h1 strong, h1 em { display: block; } }
 @media (prefers-reduced-motion: reduce) {
-  .stage { position: relative; height: auto; aspect-ratio: 4 / 3; }
-  .stage canvas, .stage video { display: none; }
-  .chapter { min-height: 0; padding-block: 2rem; }
+  .story.active::after { display: none; }
+  .active .pin { position: relative; top: auto !important; }
+  .patch, .hero-art .screen, .hero-art .actor { display: none; }
+  .tour { display: none; }
 }

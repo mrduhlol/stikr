@@ -1,0 +1,363 @@
+{
+  "sourceSize": [
+    940,
+    1024
+  ],
+  "patchRect": [
+    52,
+    428,
+    877,
+    596
+  ],
+  "patchRectNormalized": [
+    0.05531914893617021,
+    0.41796875,
+    0.9329787234042554,
+    0.58203125
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "progress": 0.0,
+      "file": "frames/patch-000.webp",
+      "paperFeed": 0.0,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 1,
+      "progress": 0.027777777777777776,
+      "file": "frames/patch-001.webp",
+      "paperFeed": 0.0005805523921833707,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 2,
+      "progress": 0.05555555555555555,
+      "file": "frames/patch-002.webp",
+      "paperFeed": 0.0022381324663173535,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 3,
+      "progress": 0.08333333333333333,
+      "file": "frames/patch-003.webp",
+      "paperFeed": 0.004846624568777755,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 4,
+      "progress": 0.1111111111111111,
+      "file": "frames/patch-004.webp",
+      "paperFeed": 0.008279913045940382,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 5,
+      "progress": 0.1388888888888889,
+      "file": "frames/patch-005.webp",
+      "paperFeed": 0.01241188224418104,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 6,
+      "progress": 0.16666666666666666,
+      "file": "frames/patch-006.webp",
+      "paperFeed": 0.017116416509875537,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 7,
+      "progress": 0.19444444444444445,
+      "file": "frames/patch-007.webp",
+      "paperFeed": 0.022267400189399683,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 8,
+      "progress": 0.2222222222222222,
+      "file": "frames/patch-008.webp",
+      "paperFeed": 0.027738717629129273,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 9,
+      "progress": 0.25,
+      "file": "frames/patch-009.webp",
+      "paperFeed": 0.03340425317544012,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 10,
+      "progress": 0.2777777777777778,
+      "file": "frames/patch-010.webp",
+      "paperFeed": 0.03913789117470804,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 11,
+      "progress": 0.3055555555555556,
+      "file": "frames/patch-011.webp",
+      "paperFeed": 0.044813515973308835,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 12,
+      "progress": 0.3333333333333333,
+      "file": "frames/patch-012.webp",
+      "paperFeed": 0.05030501191761829,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 13,
+      "progress": 0.3611111111111111,
+      "file": "frames/patch-013.webp",
+      "paperFeed": 0.05548626335401224,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 14,
+      "progress": 0.3888888888888889,
+      "file": "frames/patch-014.webp",
+      "paperFeed": 0.060231154628866475,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 15,
+      "progress": 0.4166666666666667,
+      "file": "frames/patch-015.webp",
+      "paperFeed": 0.06441357008855683,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 16,
+      "progress": 0.4444444444444444,
+      "file": "frames/patch-016.webp",
+      "paperFeed": 0.06790739407945906,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 17,
+      "progress": 0.4722222222222222,
+      "file": "frames/patch-017.webp",
+      "paperFeed": 0.070586510947949,
+      "peelRemoval": 0.0
+    },
+    {
+      "index": 18,
+      "progress": 0.5,
+      "file": "frames/patch-018.webp",
+      "paperFeed": 0.07232480504040247,
+      "peelRemoval": 0.04859259259259269
+    },
+    {
+      "index": 19,
+      "progress": 0.5277777777777778,
+      "file": "frames/patch-019.webp",
+      "paperFeed": 0.07299616070319527,
+      "peelRemoval": 0.5055554539450291
+    },
+    {
+      "index": 20,
+      "progress": 0.5555555555555556,
+      "file": "frames/patch-020.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 0.9564216836864303
+    },
+    {
+      "index": 21,
+      "progress": 0.5833333333333334,
+      "file": "frames/patch-021.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 22,
+      "progress": 0.6111111111111112,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 23,
+      "progress": 0.6388888888888888,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 24,
+      "progress": 0.6666666666666666,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 25,
+      "progress": 0.6944444444444444,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 26,
+      "progress": 0.7222222222222222,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 27,
+      "progress": 0.75,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 28,
+      "progress": 0.7777777777777778,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 29,
+      "progress": 0.8055555555555556,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 30,
+      "progress": 0.8333333333333334,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 31,
+      "progress": 0.8611111111111112,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 32,
+      "progress": 0.8888888888888888,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 33,
+      "progress": 0.9166666666666666,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 34,
+      "progress": 0.9444444444444444,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 35,
+      "progress": 0.9722222222222222,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    },
+    {
+      "index": 36,
+      "progress": 1.0,
+      "file": "frames/patch-022.webp",
+      "paperFeed": 0.073,
+      "peelRemoval": 1.0
+    }
+  ],
+  "peel": {
+    "begin": 0.49,
+    "removed": 0.565,
+    "anchorPx": [
+      576.3727980778649,
+      814.573209982709
+    ],
+    "anchorNormalized": [
+      0.6131625511466647,
+      0.7954816503737393
+    ],
+    "bboxPx": [
+      460.56800255493977,
+      721.5980259007447,
+      707.1741018539051,
+      895.2034836596175
+    ],
+    "asset": "original-sticker.webp",
+    "phoneDestinationNormalized": [
+      0.5697191105129306,
+      0.4435653877022507
+    ],
+    "originalCropPx": [
+      440,
+      685,
+      682,
+      863
+    ]
+  },
+  "scroll": {
+    "rollStart": 0,
+    "rollEnd": 0.6,
+    "feedEnd": 0.53,
+    "peelStart": 0.49,
+    "peelEnd": 0.565,
+    "flightFrom": 0.49,
+    "flightTo": 0.93
+  },
+  "uniqueFrames": 23,
+  "payloadBytes": 701730,
+  "phone": {
+    "sourceSize": [
+      665,
+      1315
+    ],
+    "screenQuadPx": [
+      [
+        50.0,
+        104.0
+      ],
+      [
+        580.0,
+        55.0
+      ],
+      [
+        590.0,
+        1251.0
+      ],
+      [
+        49.0,
+        1235.0
+      ]
+    ],
+    "overlayRectNormalized": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "emptyAsset": "phone-chat-empty.webp",
+    "finalAsset": "phone-chat-final.webp",
+    "chatRevealStart": 0.55,
+    "chatRevealEnd": 0.73,
+    "landAt": 0.93,
+    "stickerDestinationPx": [
+      378.8632084910988,
+      583.2884848284597
+    ],
+    "stickerDestinationNormalized": [
+      0.5697191105129306,
+      0.4435653877022507
+    ],
+    "stickerWidthNormalized": 0.40150375939849625
+  }
+}
